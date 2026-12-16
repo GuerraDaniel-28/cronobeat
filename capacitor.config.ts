@@ -11,14 +11,21 @@ const config: CapacitorConfig = {
     allowMixedContent: true,
     backgroundColor: "#090b0e",
   },
-  ...(serverUrl
-    ? {
-        server: {
-          url: serverUrl,
-          cleartext: serverUrl.startsWith("http://"),
-        },
-      }
-    : {}),
+  server: {
+    ...(serverUrl ? { url: serverUrl } : {}),
+    cleartext: true,
+    allowNavigation: [
+      "*",
+      "*.vercel.app",
+      "*.netlify.app",
+      "*.onrender.com",
+      "*.railway.app",
+      "*.fly.dev",
+      "localhost",
+      "127.0.0.1",
+      "10.0.2.2",
+    ],
+  },
 };
 
 export default config;
