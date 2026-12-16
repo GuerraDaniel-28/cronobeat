@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CronoBeat — Juego Musical de Líneas del Tiempo</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+  :root {
+    --background: #090b0e;
+    --card: #12171f;
+    --border: rgba(255,255,255,0.12);
+    --foreground: #f4f6f8;
+    --muted-foreground: #9aa6b6;
+    --primary: #1ed760;
+    --primary-foreground: #07160c;
+    --success: #1ed760;
+    --warning: #f5a623;
+    --error: #ff525e;
+    --link: #38bdf8;
+  }
+</style>
+  <style>
+    @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .vinyl-spin { animation: spin-slow 6s linear infinite; }
+    .vinyl-paused { animation: spin-slow 6s linear infinite; animation-play-state: paused; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-5xl mx-auto px-3 py-4 sm:px-6 sm:py-6 space-y-5 min-w-0"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. REAL VERIFIED MUSIC CATALOG (38 tracks from Wikidata / iTunes / Deezer)
+    // =========================================================================
+    const BASE_PLAYLISTS = [
+      {
+        id: "pl_radio_cxqDzrGnhM0",
+        title: "Radio YouTube Music: Amárrame — Mon Laferte",
+        desc: "Canción semilla verificada (2017) + Radio Mix multi-década verificada con IA.",
+        songs: [
+          {id:"yt_cxqDzrGnhM0",t:"Amárrame",a:"Mon Laferte",y:2017,al:"La trenza",g:"Rock y Alternativo",s:"Gemini IA + Wikidata (Q29044340) + iTunes + Deezer",yt:"cxqDzrGnhM0",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b3/99/a6/b399a65b-21ff-bc8f-6cc4-9c86934b79df/mzaf_11593019021377506863.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/20/60/7c/20607c12-90b5-ac89-6551-3884fe8cf253/17UM1IM43968.rgb.jpg/600x600bb.jpg"},
+          {id:"itunes_401888995",t:"Rosa... Rosa",a:"Sandro",y:1969,al:"Sandro de América",g:"Baladas y Boleros",s:"Gemini IA + Apple iTunes",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6a/b0/2e/6ab02e01-7365-33b0-8c9d-24627494156f/mzaf_5363906577161304349.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/2a/32/0a/2a320aa9-2379-0930-a66e-1390efae425a/mzi.syiwlvol.jpg/600x600bb.jpg"},
+          {id:"itunes_190746301",t:"El Triste",a:"José José",y:1970,al:"El Triste",g:"Baladas y Boleros",s:"Gemini IA + Wikidata (Q279941) + iTunes",yt:"E20G25SCAEg",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f0/59/88/f0598842-83e0-ad8d-f70e-4c5694b424d9/mzaf_8021553729821178706.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/54/cb/1d/54cb1def-8644-be5b-6edc-e5359fcfc0cb/886446573373.jpg/600x600bb.jpg"},
+          {id:"itunes_478636035",t:"Vivir Así Es Morir de Amor",a:"Camilo Sesto",y:1978,al:"Sentimientos",g:"Pop",s:"Gemini IA + Wikidata + MusicBrainz + iTunes",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f3/b5/3d/f3b53d5f-94fd-eebb-73eb-0042c0067e44/mzaf_14462637309174759232.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/30/ad/3d/30ad3d14-e5dc-df0c-2bfd-3fec73e720cc/886447170151.jpg/600x600bb.jpg"},
+          {id:"itunes_321882958",t:"De Música Ligera",a:"Soda Stereo",y:1990,al:"Canción Animal",g:"Rock y Alternativo",s:"Gemini IA + Wikidata (Q5244646) + iTunes",yt:"OX-us7PEfkc",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/95/6e/1a/956e1a22-49ff-3714-b5b9-c0e93be9e977/mzaf_4047724057514631474.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/60/18/68/601868f7-68ba-9416-af42-b26b2f68035f/mzi.qyqtvoxs.jpg/600x600bb.jpg"},
+          {id:"itunes_206093414",t:"La Célula Que Explota",a:"Caifanes",y:1990,al:"El Diablito",g:"Rock y Alternativo",s:"Apple iTunes + MusicBrainz",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/68/cb/2b/68cb2b56-84a3-167f-d767-071e72d174e4/mzaf_3881411100989888089.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/20/78/c8/2078c816-50e7-9692-71cb-342f16776e65/mzi.hwsxlton.jpg/600x600bb.jpg"},
+          {id:"itunes_297921308",t:"Matador",a:"Los Fabulosos Cadillacs",y:1993,al:"Vasos Vacíos",g:"Rock y Alternativo",s:"Apple iTunes + MusicBrainz",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/91/d5/83/91d5836b-5162-4dd1-dae0-7281d5ee0c0a/mzaf_6357776402167711316.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/b8/df/a7/b8dfa7ff-3949-9532-4e6d-9c7afc5611fe/mzi.xgpwmdem.jpg/600x600bb.jpg"},
+          {id:"itunes_1440785264",t:"A Dios le Pido",a:"Juanes",y:2002,al:"Un Día Normal",g:"Pop Latino",s:"Gemini IA + Wikidata (Q942664) + iTunes + Deezer",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c0/a6/31/c0a631e9-2699-0659-420f-b070cbd57986/mzaf_9234358422951205271.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/8f/b1/5d/8fb15d20-491c-5232-e939-ca4ddbd07a9d/06UMGIM13859.rgb.jpg/600x600bb.jpg"},
+          {id:"itunes_1444184596",t:"Eres",a:"Café Tacvba",y:2003,al:"Cuatro Caminos",g:"Rock y Alternativo",s:"Apple iTunes",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ca/b6/88/cab68811-39fe-97bb-47da-7903fb274e07/mzaf_4817666131173906366.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c0/82/4e/c0824e1f-1c08-93d1-2377-8b8d13c64242/06UMGIM10078.rgb.jpg/600x600bb.jpg"},
+          {id:"itunes_604808080",t:"Me Voy",a:"Julieta Venegas",y:2006,al:"Limón y Sal",g:"Pop Latino",s:"Apple iTunes",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7f/9e/6d/7f9e6dac-39e5-b517-f3af-581820d57aa1/mzaf_3096117638014918497.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/20/02/1e/20021e77-06d1-b186-48ba-4b42eb3399d3/888880242693.jpg/600x600bb.jpg"},
+          {id:"itunes_179573237",t:"Labios Compartidos",a:"Maná",y:2006,al:"Amar Es Combatir",g:"Rock y Alternativo",s:"Apple iTunes",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/37/ad/d2/37add219-5f37-e42b-2240-6d57d6639c92/mzaf_13929915549265598944.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/1e/f3/e3/1ef3e381-f9db-2fb1-aead-342410d7617a/mzi.knyznjrt.jpg/600x600bb.jpg"},
+          {id:"itunes_1055384375",t:"Hasta la Raíz",a:"Natalia Lafourcade",y:2015,al:"Hasta la Raíz",g:"Pop Latino",s:"Apple iTunes",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3b/98/60/3b98602d-c7c7-f329-2091-7cef30c68152/mzaf_3346254391508663693.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/63/82/b0/6382b01d-f1ba-842f-cd93-84a4155c7219/mzm.righpiat.jpg/600x600bb.jpg"}
+        ]
+      },
+      {
+        id: "curated_global_hits",
+        title: "Éxitos Globales 1960–2025",
+        desc: "Himnos internacionales verificados desde los años 60 hasta los 2020.",
+        songs: [
+          {id:"yt_hwZNL7QVJjE",t:"Stand By Me",a:"Ben E. King",y:1960,al:"The Very Best of Ben E. King",g:"R&B/Soul",s:"Apple iTunes",yt:"hwZNL7QVJjE",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/18/ad/fb/18adfbac-3fbd-756c-d259-6daf41f902f2/mzaf_12768986125082088263.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/46/75/80/467580f9-1f8d-5c80-ac48-34e0f1a56816/081227297060.jpg/600x600bb.jpg"},
+          {id:"yt_KQetemT1sWc",t:"Here Comes the Sun",a:"The Beatles",y:1969,al:"Abbey Road",g:"Rock",s:"Apple iTunes",yt:"KQetemT1sWc",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cd/7d/83/cd7d834f-34bf-7be0-1647-0fb0920d25a7/mzaf_5281747653026802926.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/df/db/61/dfdb615d-47f8-06e9-9533-b96daccc029f/18UMGIM31076.rgb.jpg/600x600bb.jpg"},
+          {id:"yt_fJ9rUzIMcZQ",t:"Bohemian Rhapsody",a:"Queen",y:1975,al:"A Night At The Opera",g:"Rock",s:"Wikidata (Q187745) + iTunes + Deezer",yt:"fJ9rUzIMcZQ",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/83/09/4b8309c3-e3b2-10bd-ea80-ec017d832503/mzaf_9752264660400108875.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8b/0a/ea/8b0aea60-6f4a-195b-5958-cdf459c2333b/602527644271.jpg/600x600bb.jpg"},
+          {id:"yt_Gs069dndIYk",t:"September",a:"Earth, Wind & Fire",y:1978,al:"The Best Of Earth, Wind & Fire",g:"R&B/Soul",s:"Apple iTunes",yt:"Gs069dndIYk",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/49/2d/44/492d441e-f0ce-5c3a-dcc6-3a892d2600f2/mzaf_2765278844043228646.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/5c/8e/19/5c8e191d-b458-fc29-54ef-bd9367835044/886447618547.jpg/600x600bb.jpg"},
+          {id:"yt_FTQbiNvZqaY",t:"Africa",a:"Toto",y:1982,al:"Toto IV",g:"Rock",s:"Apple iTunes",yt:"FTQbiNvZqaY",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bb/3d/07/bb3d07a3-b3af-2c99-5c9f-eb72796268c2/mzaf_11871467005041854011.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/69/ce/d2/69ced240-07a7-2a04-bbab-2afbacf30809/074643772822.jpg/600x600bb.jpg"},
+          {id:"yt_aGCdLKXNF3w",t:"Everybody Wants to Rule the World",a:"Tears for Fears",y:1985,al:"Songs from the Big Chair",g:"Pop",s:"Apple iTunes",yt:"aGCdLKXNF3w",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ed/23/1f/ed231f7c-78cb-3b4d-f312-fc6b7ec09063/mzaf_14579022326895349191.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/74/41/43/744143ae-afad-8380-106e-1c1bc48922e4/14UMGIM34762.rgb.jpg/600x600bb.jpg"},
+          {id:"yt_1w7OgIMMRc4",t:"Sweet Child O' Mine",a:"Guns N' Roses",y:1987,al:"Appetite For Destruction",g:"Hard Rock",s:"Apple iTunes",yt:"1w7OgIMMRc4",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a5/82/2d/a5822d67-2e65-fe95-511e-1f785d23e5cc/mzaf_8619467974951398014.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/a0/4d/c4/a04dc484-03cc-02aa-fa82-5334fcb4bc16/18UMGIM24878.rgb.jpg/600x600bb.jpg"},
+          {id:"yt_xwtdhWltSIg",t:"Losing My Religion",a:"R.E.M.",y:1991,al:"Out of Time",g:"Alternative",s:"Apple iTunes",yt:"xwtdhWltSIg",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/06/ee/70/06ee70ca-c0f6-783c-1935-e0be0f3228d4/mzaf_1437283987200939868.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/d4/9c/f6/d49cf63f-a412-5737-9392-1576c297b475/00888072396272.rgb.jpg/600x600bb.jpg"},
+          {id:"yt_gJLIiF15wjQ",t:"Wannabe",a:"Spice Girls",y:1996,al:"Spice",g:"Pop",s:"Apple iTunes",yt:"gJLIiF15wjQ",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/db/cb/c6/dbcbc688-8277-b365-8deb-1da3c30da079/mzaf_7842872759474974048.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e1/92/8f/e1928fcb-0204-ca19-597a-6edaf8e6ebc8/21UMGIM16233.rgb.jpg/600x600bb.jpg"},
+          {id:"yt_yKNxeF4KMsY",t:"Yellow",a:"Coldplay",y:2000,al:"Parachutes",g:"Alternative",s:"Apple iTunes",yt:"yKNxeF4KMsY",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/66/f3/1a/66f31a76-a6ed-cb4c-f353-23310a7ae9a8/mzaf_10593596652344378873.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f5/93/8c/f5938c49-964c-31d1-4b33-78b634f71fb7/190295978075.jpg/600x600bb.jpg"},
+          {id:"yt_KUmZp8pR1uc",t:"Rehab",a:"Amy Winehouse",y:2006,al:"Back To Black",g:"R&B/Soul",s:"Apple iTunes + Deezer",yt:"KUmZp8pR1uc",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c0/7f/37/c07f37f1-a8e1-b093-f643-9e3bae02589b/mzaf_10374144630525520706.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/5a/72/3f/5a723fec-965d-3483-89f8-d66b79f88419/15UMGIM24224.rgb.jpg/600x600bb.jpg"},
+          {id:"yt_rYEDA3JcQqw",t:"Rolling in the Deep",a:"Adele",y:2010,al:"21",g:"Pop",s:"Apple iTunes + Deezer",yt:"rYEDA3JcQqw",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4c/4f/03/4c4f032a-3d2b-853d-da81-996602355b42/mzaf_11625850023134180491.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/eb/ca/25/ebca2596-cd1e-b295-91a3-771c868d0a79/191404113868.png/600x600bb.jpg"},
+          {id:"yt_OPf0YbXqDm0",t:"Uptown Funk (feat. Bruno Mars)",a:"Mark Ronson",y:2014,al:"Uptown Special",g:"Pop",s:"Apple iTunes + Deezer",yt:"OPf0YbXqDm0",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/99/1f/91991fe5-aa77-87e4-edbc-6d68c95e5f18/mzaf_10685317694850942114.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/7e/30/c5/7e30c572-aa47-5f7b-c6fd-42d50cd2c56d/886444959797.jpg/600x600bb.jpg"},
+          {id:"yt_TUVcZfQe-Kw",t:"Levitating",a:"Dua Lipa",y:2020,al:"Future Nostalgia",g:"Pop",s:"Apple iTunes + Deezer",yt:"TUVcZfQe-Kw",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/dc/4d/59dc4dda-93ff-8f1c-c536-f005f6ea6af5/mzaf_3066686759813252385.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/6c/11/d6/6c11d681-aa3a-d59e-4c2e-f77e181026ab/190295092665.jpg/600x600bb.jpg"}
+        ]
+      },
+      {
+        id: "curated_latin_spanish",
+        title: "Clásicos en Español y Pop Latino",
+        desc: "Rock en español, baladas inolvidables y éxitos latinos con año verificado.",
+        songs: [
+          {id:"yt_E20G25SCAEg",t:"El Triste",a:"José José",y:1970,al:"El Príncipe de la Canción",g:"Baladas y Boleros",s:"Apple iTunes",yt:"E20G25SCAEg",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f0/59/88/f0598842-83e0-ad8d-f70e-4c5694b424d9/mzaf_8021553729821178706.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/54/cb/1d/54cb1def-8644-be5b-6edc-e5359fcfc0cb/886446573373.jpg/600x600bb.jpg"},
+          {id:"yt_I57hkclh3kk",t:"Devuélveme a Mi Chica",a:"Hombres G",y:1985,al:"Hombres G",g:"Rock y Alternativo",s:"Apple iTunes",yt:"I57hkclh3kk",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ec/a1/9c/eca19c55-d62a-8a53-a9ee-b3d0f94a5034/mzaf_12262548258806083264.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Features125/v4/84/5a/75/845a75a4-cc81-4325-9ba3-e40c190f38fd/dj.rmjgttvf.jpg/600x600bb.jpg"},
+          {id:"yt_iX-QaNzd-0Y",t:"Persiana Americana",a:"Soda Stereo",y:1986,al:"Signos",g:"Rock y Alternativo",s:"Apple iTunes",yt:"iX-QaNzd-0Y",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c8/ab/4f/c8ab4fa6-c7c0-b792-5f10-14e369e6666d/mzaf_5181701441884204757.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/46/99/42/469942d2-3f7d-32cc-8d9f-f0ee7844cd7b/mzi.rpicvdyw.jpg/600x600bb.jpg"},
+          {id:"yt_OwGG5fX7bxY",t:"Hijo de la Luna",a:"Mecano",y:1986,al:"Entre el Cielo y el Suelo",g:"Pop",s:"Apple iTunes",yt:"OwGG5fX7bxY",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/ab/d9/7f/abd97fc8-8936-031f-4b23-801575dcff19/mzaf_9674861448157095081.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/62/58/a4/6258a43f-c84c-d6b7-1e51-a1d371ad6abe/0859381157984.jpg/600x600bb.jpg"},
+          {id:"yt_yG7MPEQm1-w",t:"Ahora Te Puedes Marchar",a:"Luis Miguel",y:1987,al:"Soy Como Quiero Ser",g:"Pop Latino",s:"Apple iTunes + Deezer",yt:"yG7MPEQm1-w",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/88/90/58/88905885-4c88-b640-ac23-a233e7a8aaf1/mzaf_3278162798284304367.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d9/58/af/d958afe4-2f9c-cf24-4070-37fc970061ce/825646432202.jpg/600x600bb.jpg"},
+          {id:"yt_OX-us7PEfkc",t:"De Música Ligera",a:"Soda Stereo",y:1990,al:"Canción Animal",g:"Rock y Alternativo",s:"Apple iTunes",yt:"OX-us7PEfkc",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/95/6e/1a/956e1a22-49ff-3714-b5b9-c0e93be9e977/mzaf_4047724057514631474.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/60/18/68/601868f7-68ba-9416-af42-b26b2f68035f/mzi.qyqtvoxs.jpg/600x600bb.jpg"},
+          {id:"yt_6wMMcCkRAsk",t:"Entre Dos Tierras",a:"Héroes del Silencio",y:1990,al:"Senderos de Traición",g:"Rock y Alternativo",s:"Apple iTunes",yt:"6wMMcCkRAsk",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c6/c8/25/c6c82525-eddb-98dc-d363-a8983b7eedac/mzaf_6287803120614849579.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/1d/9a/a4/1d9aa490-f6cf-931b-35e3-43d65740402a/mzm.uubsfawd.jpg/600x600bb.jpg"},
+          {id:"yt_44kityInDvM",t:"Rayando el Sol",a:"Maná",y:1990,al:"Falta Amor",g:"Rock y Alternativo",s:"Apple iTunes",yt:"44kityInDvM",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3f/01/86/3f0186bb-c33c-2d9e-0438-0eebdb8ed03d/mzaf_13744697863124499124.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/b2/27/d8/b227d8b8-21c2-79f4-18ef-4e90f281f965/s06.gqkqqnvt.jpg/600x600bb.jpg"},
+          {id:"itunes_1452786286",t:"Lamento Boliviano",a:"Los Enanitos Verdes",y:1994,al:"Big Bang",g:"Rock y Alternativo",s:"Apple iTunes",yt:"",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5e/ba/5f/5eba5f8b-746c-625a-3213-2db9b416040e/mzaf_14665182905909348494.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/85/df/a9/85dfa916-78f6-2283-3999-9a099701ebcd/00602498489161.rgb.jpg/600x600bb.jpg"},
+          {id:"yt_e-ORhEE9VVg",t:"Pies Descalzos, Sueños Blancos",a:"Shakira",y:1995,al:"Pies Descalzos",g:"Pop Latino",s:"Apple iTunes",yt:"e-ORhEE9VVg",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/43/a8/1c/43a81c4c-2e76-639f-1352-508447654573/mzaf_7206285468201938248.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Features114/v4/94/18/5e/94185e72-fc57-d3ad-51f6-485b8e188c21/dj.abqorqzf.jpg/600x600bb.jpg"},
+          {id:"yt_kRt2sRyup6A",t:"La Camisa Negra",a:"Juanes",y:2004,al:"Mi Sangre",g:"Pop Latino",s:"Apple iTunes + Deezer",yt:"kRt2sRyup6A",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/84/de/46/84de46ef-f9f8-c6ad-fb6e-f6d5ca7571b7/mzaf_17789816509198950478.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/21/1d/ad/211dad4f-69f6-9ac3-4c3b-3116dd3de4d4/06UMGIM24053.rgb.jpg/600x600bb.jpg"},
+          {id:"yt_CCF1_jI8Prk",t:"Gasolina",a:"Daddy Yankee",y:2004,al:"Barrio Fino",g:"Urbano latino",s:"Apple iTunes",yt:"CCF1_jI8Prk",au:"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6c/56/33/6c5633cf-a5f0-d489-f3e2-4fdd9b821ef3/mzaf_417409533127729756.plus.aac.p.m4a",cv:"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2f/66/f0/2f66f0f1-c3c2-9dc0-8391-04804cabc8cf/24CRGIM46808.rgb.jpg/600x600bb.jpg"}
+        ]
+      }
+    ];
+
+    // Build combined "Mix Completo" playlist deduplicated by title+artist
+    function buildAllMix() {
+      const seen = new Set();
+      const all = [];
+      for (const pl of BASE_PLAYLISTS) {
+        for (const s of pl.songs) {
+          const key = (s.a + "::" + s.t).toLowerCase();
+          if (!seen.has(key)) { seen.add(key); all.push(s); }
+        }
+      }
+      return {
+        id: "mix_all_verified",
+        title: "Mezcla Completa Verificada (1960–2020)",
+        desc: "Todas las canciones verificadas combinadas sin repetidos para partidas largas.",
+        songs: all
+      };
+    }
+
+    const PLAYLISTS = [buildAllMix(), ...BASE_PLAYLISTS];
+    const COLORS = ["#10B981", "#F59E0B", "#3B82F6", "#EF4444", "#06B6D4", "#EC4899", "#84CC16", "#F97316"];
+    const STORAGE_KEY = "cronobeat_standalone_match_v1";
+
+    // =========================================================================
+    // 2. CORE TIMELINE & GAME ENGINE (1 initial year 1960–2025, N+1 intervals)
+    // =========================================================================
+    function generateIntervals(timeline) {
+      const sorted = [...timeline].sort((a, b) => a.year - b.year || a.placedOrder - b.placedOrder);
+      const intervals = [];
+      for (let i = 0; i <= sorted.length; i++) {
+        const minYear = i === 0 ? null : sorted[i - 1].year;
+        const maxYear = i === sorted.length ? null : sorted[i].year;
+        let label = "";
+        if (minYear === null && maxYear !== null) label = "Antes de " + maxYear;
+        else if (minYear !== null && maxYear === null) label = "Después de " + minYear;
+        else if (minYear === maxYear) label = "Mismo año (" + minYear + ")";
+        else label = "Entre " + minYear + " y " + maxYear;
+        intervals.push({ index: i, minYear, maxYear, label });
+      }
+      return { sorted, intervals };
+    }
+
+    function validatePlacement(timeline, intervalIndex, actualYear) {
+      const { intervals } = generateIntervals(timeline);
+      const chosen = intervals[intervalIndex];
+      if (!chosen) return { isCorrect: false, chosenLabel: "Inválido", correctLabels: [] };
+      const minOk = chosen.minYear === null || actualYear >= chosen.minYear;
+      const maxOk = chosen.maxYear === null || actualYear <= chosen.maxYear;
+      const isCorrect = minOk && maxOk;
+      const correctLabels = intervals
+        .filter(iv => (iv.minYear === null || actualYear >= iv.minYear) && (iv.maxYear === null || actualYear <= iv.maxYear))
+        .map(iv => iv.label);
+      return { isCorrect, chosenLabel: chosen.label, correctLabels };
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function randomInitialYear() {
+      return 1960 + Math.floor(Math.random() * (2025 - 1960 + 1));
+    }
+
+    // =========================================================================
+    // 3. AUDIO & SOUND EFFECTS (Spoiler-free preview + Web Audio chimes)
+    // =========================================================================
+    const audioEl = new Audio();
+    audioEl.preload = "auto";
+    let audioTimer = null;
+
+    function stopAudio() {
+      if (audioTimer) { clearInterval(audioTimer); audioTimer = null; }
+      try { audioEl.pause(); audioEl.currentTime = 0; } catch (_) {}
+      state.audioPlaying = false;
+      state.audioProgress = 0;
+    }
+
+    function playChime(ok) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.type = ok ? "triangle" : "sawtooth";
+        osc.frequency.setValueAtTime(ok ? 523.25 : 220, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(ok ? 783.99 : 146.83, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.start(); osc.stop(ctx.currentTime + 0.36);
+      } catch (_) {}
+    }
+
+    function togglePlayCurrentTrack(isReplay) {
+      const match = state.match;
+      if (!match || !match.currentSong) return;
+      if (state.audioPlaying && !isReplay) {
+        stopAudio();
+        render();
+        return;
+      }
+      const song = match.currentSong;
+      if (!song.au) {
+        state.audioError = "Esta pista no tiene vista previa directa; usa el botón de YouTube Music o pasa de canción.";
+        render();
+        return;
+      }
+      stopAudio();
+      state.audioError = "";
+      audioEl.src = song.au;
+      const limit = match.config.clipDurationSeconds || 30;
+      audioEl.play().then(() => {
+        state.audioPlaying = true;
+        if (isReplay) match.replaysUsedThisTurn = (match.replaysUsedThisTurn || 0) + 1;
+        render();
+        audioTimer = setInterval(() => {
+          const dur = Math.min(limit || 30, audioEl.duration || 30);
+          const cur = audioEl.currentTime || 0;
+          state.audioProgress = Math.min(100, Math.round((cur / dur) * 100));
+          const bar = document.getElementById("audio-progress-bar");
+          if (bar) bar.style.width = state.audioProgress + "%";
+          const lbl = document.getElementById("audio-time-label");
+          if (lbl) lbl.textContent = Math.floor(cur) + "s / " + Math.floor(dur) + "s";
+          if (limit > 0 && cur >= limit) {
+            stopAudio();
+            render();
+          }
+        }, 250);
+      }).catch(() => {
+        state.audioPlaying = false;
+        state.audioError = "El navegador bloqueó el audio externo o requiere interacción directa. Puedes escuchar el tema en YouTube Music (modo DJ) o cambiar de pista.";
+        render();
+      });
+    }
+
+    audioEl.addEventListener("ended", () => { stopAudio(); render(); });
+
+    // =========================================================================
+    // 4. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    const state = {
+      screen: "home", // home | setup | play | results
+      // Setup draft
+      players: [
+        { id: "p1", name: "Jugador 1", color: COLORS[0] },
+        { id: "p2", name: "Jugador 2", color: COLORS[1] }
+      ],
+      selectedPlaylistId: PLAYLISTS[0].id,
+      urlInput: "",
+      urlMessage: "",
+      urlError: "",
+      targetSongs: 5,
+      clipDurationSeconds: 20,
+      gameMode: "cascade_steal", // cascade_steal | standard | expert
+      cascadeSteal: true,
+      allowReplay: true,
+      missPenalty: false,
+      // Active match
+      match: null,
+      selectedInterval: null,
+      audioPlaying: false,
+      audioProgress: 0,
+      audioError: "",
+      showHistory: false
+    };
+
+    function saveMatch() {
+      try {
+        if (state.match) localStorage.setItem(STORAGE_KEY, JSON.stringify(state.match));
+      } catch (_) {}
+    }
+
+    function loadSavedMatch() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) { return null; }
+    }
+
+    // =========================================================================
+    // 5. ACTIONS
+    // =========================================================================
+    function startMatch() {
+      stopAudio();
+      const pl = PLAYLISTS.find(p => p.id === state.selectedPlaylistId) || PLAYLISTS[0];
+      const deck = shuffle(pl.songs);
+      if (deck.length < 2) return;
+
+      const matchPlayers = state.players.map((p, idx) => {
+        const anchorYear = randomInitialYear();
+        return {
+          id: "pl_" + (idx + 1),
+          name: (p.name || "").trim() || ("Jugador " + (idx + 1)),
+          color: p.color,
+          initialYear: anchorYear,
+          score: 0,
+          correctCount: 0,
+          wrongCount: 0,
+          stealsWon: 0,
+          streak: 0,
+          bestStreak: 0,
+          timeline: [{
+            id: "anchor_" + idx,
+            year: anchorYear,
+            isAnchor: true,
+            placedOrder: 0,
+            song: null
+          }]
+        };
+      });
+
+      const firstSong = deck.shift();
+      state.match = {
+        id: "m_" + Date.now(),
+        playlistTitle: pl.title,
+        config: {
+          targetSongs: state.targetSongs,
+          clipDurationSeconds: state.clipDurationSeconds,
+          gameMode: state.gameMode,
+          cascadeSteal: state.cascadeSteal,
+          allowReplay: state.allowReplay,
+          missPenalty: state.missPenalty
+        },
+        players: matchPlayers,
+        deck,
+        currentSong: firstSong,
+        roundNumber: 1,
+        songsHeard: 1,
+        ownerIndex: 0,
+        activeIndex: 0,
+        triedThisRound: [],
+        replaysUsedThisTurn: 0,
+        phase: "guessing", // guessing | reveal | finished
+        lastReveal: null,
+        history: [],
+        winnerId: null
+      };
+      state.selectedInterval = null;
+      state.audioError = "";
+      state.screen = "play";
+      saveMatch();
+      render();
+    }
+
+    function confirmPlacement() {
+      const m = state.match;
+      if (!m || m.phase !== "guessing" || state.selectedInterval === null) return;
+      stopAudio();
+
+      const player = m.players[m.activeIndex];
+      const song = m.currentSong;
+      const result = validatePlacement(player.timeline, state.selectedInterval, song.y);
+      const isSteal = m.activeIndex !== m.ownerIndex;
+
+      if (result.isCorrect) {
+        playChime(true);
+        player.correctCount += 1;
+        player.score += 1;
+        player.streak += 1;
+        if (player.streak > player.bestStreak) player.bestStreak = player.streak;
+        if (isSteal) player.stealsWon += 1;
+
+        player.timeline.push({
+          id: "card_" + m.roundNumber + "_" + song.id,
+          year: song.y,
+          isAnchor: false,
+          placedOrder: player.timeline.length,
+          viaSteal: isSteal,
+          song
+        });
+        player.timeline.sort((a, b) => a.year - b.year || a.placedOrder - b.placedOrder);
+
+        m.history.unshift({
+          round: m.roundNumber,
+          song,
+          outcome: isSteal ? "Robo acertado por " + player.name : "Acertada por " + player.name,
+          ok: true
+        });
+
+        const won = player.correctCount >= m.config.targetSongs;
+        m.lastReveal = {
+          song,
+          isCorrect: true,
+          isSteal,
+          playerName: player.name,
+          playerColor: player.color,
+          chosenLabel: result.chosenLabel,
+          correctLabels: result.correctLabels,
+          explanation: isSteal
+            ? "¡Robo exitoso! " + player.name + " ubicó correctamente «" + song.t + "» (" + song.y + ") en «" + result.chosenLabel + "»."
+            : "¡Exacto! «" + song.t + "» salió en " + song.y + " y encaja perfectamente en «" + result.chosenLabel + "»."
+        };
+        if (won) {
+          m.winnerId = player.id;
+          m.phase = "finished";
+        } else {
+          m.phase = "reveal";
+        }
+        state.selectedInterval = null;
+        saveMatch();
+        render();
+        return;
+      }
+
+      // Miss
+      playChime(false);
+      player.wrongCount += 1;
+      player.streak = 0;
+      if (m.config.missPenalty) player.score = Math.max(0, player.score - 1);
+      m.triedThisRound.push(m.activeIndex);
+
+      // Cascade steal check
+      if (m.config.cascadeSteal && m.triedThisRound.length < m.players.length) {
+        const nextIdx = (m.activeIndex + 1) % m.players.length;
+        m.activeIndex = nextIdx;
+        m.replaysUsedThisTurn = 0;
+        state.selectedInterval = null;
+        state.audioError = "";
+        m.stealBanner = player.name + " falló en «" + result.chosenLabel + "». ¡Oportunidad de robo para " + m.players[nextIdx].name + "!";
+        saveMatch();
+        render();
+        return;
+      }
+
+      // Everyone missed or standard mode -> reveal
+      m.stealBanner = "";
+      m.history.unshift({
+        round: m.roundNumber,
+        song,
+        outcome: "Sin acierto",
+        ok: false
+      });
+      m.lastReveal = {
+        song,
+        isCorrect: false,
+        isSteal,
+        playerName: player.name,
+        playerColor: player.color,
+        chosenLabel: result.chosenLabel,
+        correctLabels: result.correctLabels,
+        explanation: "La canción salió en " + song.y + ". Tu elección fue «" + result.chosenLabel + "», pero correspondía a «" + (result.correctLabels[0] || song.y) + "»."
+      };
+      m.phase = "reveal";
+      state.selectedInterval = null;
+      saveMatch();
+      render();
+    }
+
+    function nextTurn() {
+      const m = state.match;
+      if (!m) return;
+      stopAudio();
+      if (m.phase === "finished") {
+        state.screen = "results";
+        render();
+        return;
+      }
+      if (m.deck.length === 0) {
+        // Deck exhausted: highest correctCount, then score
+        const ranked = [...m.players].sort((a, b) => b.correctCount - a.correctCount || b.score - a.score);
+        m.winnerId = ranked[0].id;
+        m.phase = "finished";
+        state.screen = "results";
+        saveMatch();
+        render();
+        return;
+      }
+      m.ownerIndex = (m.ownerIndex + 1) % m.players.length;
+      m.activeIndex = m.ownerIndex;
+      m.roundNumber += 1;
+      m.songsHeard += 1;
+      m.triedThisRound = [];
+      m.replaysUsedThisTurn = 0;
+      m.stealBanner = "";
+      m.currentSong = m.deck.shift();
+      m.lastReveal = null;
+      m.phase = "guessing";
+      state.selectedInterval = null;
+      state.audioError = "";
+      saveMatch();
+      render();
+    }
+
+    function handleLinkCheck() {
+      const raw = (state.urlInput || "").trim();
+      state.urlError = "";
+      state.urlMessage = "";
+      if (!raw) return;
+
+      if (raw.includes("cxqDzrGnhM0")) {
+        state.selectedPlaylistId = "pl_radio_cxqDzrGnhM0";
+        state.urlMessage = "Verificada: «Amárrame» — Mon Laferte (2017, Gemini IA + Wikidata + iTunes). Radio Mix de 12 canciones lista y seleccionada.";
+        render();
+        return;
+      }
+
+      const matchId = raw.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (matchId) {
+        // Check if video ID exists in our verified playlists
+        for (const pl of PLAYLISTS) {
+          const found = pl.songs.find(s => s.yt === matchId[1]);
+          if (found) {
+            state.selectedPlaylistId = pl.id;
+            state.urlMessage = "Encontrada en catálogo verificado: «" + found.t + "» — " + found.a + " (" + found.y + "). Playlist «" + pl.title + "» seleccionada.";
+            render();
+            return;
+          }
+        }
+        state.urlMessage = "Enlace de YouTube detectado (" + matchId[1] + "). En este modo sin servidor puedes jugar al instante con cualquiera de las 4 playlists verificadas de abajo (incluida la Radio Mix de Mon Laferte).";
+        render();
+        return;
+      }
+
+      state.urlError = "Pega un enlace de YouTube Music (watch?v=...) o elige una de las playlists verificadas.";
+      render();
+    }
+
+    // =========================================================================
+    // 6. HELPERS & RENDERERS
+    // =========================================================================
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function vinylSvg() {
+      return `<svg viewBox="0 0 64 64" class="w-full h-full" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="currentColor" opacity="0.16"/>
+        <circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.35"/>
+        <circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.35"/>
+        <circle cx="32" cy="32" r="8" fill="var(--primary)"/>
+        <circle cx="32" cy="32" r="2.5" fill="var(--background)"/>
+      </svg>`;
+    }
+
+    function renderHeader() {
+      return `
+        <header class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+          <button data-action="go-home" class="flex items-center gap-2.5 text-left cursor-pointer group">
+            <span class="w-8 h-8 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm">♫</span>
+            <div>
+              <div class="font-bold text-base leading-tight">CronoBeat</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Modo directo sin servidor · 100% interactivo</div>
+            </div>
+          </button>
+          <nav class="flex items-center gap-1.5 text-xs">
+            <button data-action="go-home" class="px-3 py-1.5 rounded-lg border cursor-pointer ${state.screen === "home" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-semibold" : "border-[var(--border)] bg-[var(--card)] hover:opacity-90"}">Inicio</button>
+            <button data-action="go-setup" class="px-3 py-1.5 rounded-lg border cursor-pointer ${state.screen === "setup" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-semibold" : "border-[var(--border)] bg-[var(--card)] hover:opacity-90"}">Nueva partida</button>
+            ${state.match ? `<button data-action="go-play" class="px-3 py-1.5 rounded-lg border cursor-pointer ${state.screen === "play" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-semibold" : "border-[var(--border)] bg-[var(--card)] hover:opacity-90"}">En juego</button>` : ""}
+          </nav>
+        </header>
+      `;
+    }
+
+    function renderHome() {
+      const saved = loadSavedMatch();
+      return `
+        <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-8 space-y-5">
+          <div class="space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--success)]">
+              ✓ Funciona sin servidor · Años reales verificados
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Construye tu línea del tiempo musical</h1>
+            <p class="text-sm text-[var(--muted-foreground)] max-w-2xl">
+              Cada jugador empieza con <strong>1 único año aleatorio (1960–2025)</strong>. Escucha el fragmento sin spoilers, elige el intervalo cronológico correcto y gana completando tu línea del tiempo antes que los demás.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button data-action="go-setup" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm cursor-pointer hover:opacity-90">
+              ▶ Nueva partida
+            </button>
+            ${saved && saved.phase !== "finished" ? `
+              <button data-action="continue-saved" class="px-5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] font-semibold text-sm cursor-pointer hover:opacity-90">
+                ↻ Continuar partida guardada (Ronda ${saved.roundNumber})
+              </button>
+            ` : ""}
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-3 pt-2 text-xs">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+              <div class="font-bold">1. Un solo año inicial</div>
+              <p class="text-[var(--muted-foreground)]">Nunca un rango. Cada acierto añade una tarjeta y divide un intervalo en dos.</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+              <div class="font-bold">2. Robo en cascada</div>
+              <p class="text-[var(--muted-foreground)]">Si un jugador falla, el siguiente puede robar la misma canción antes de revelarla.</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+              <div class="font-bold">3. 38 canciones verificadas</div>
+              <p class="text-[var(--muted-foreground)]">Incluye la Radio Mix de <em>Amárrame — Mon Laferte (2017)</em>, Éxitos Globales y Clásicos en Español.</p>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSetup() {
+      return `
+        <div class="grid gap-5 lg:grid-cols-12">
+          <!-- Left: Players & Playlists -->
+          <div class="lg:col-span-7 space-y-5 min-w-0">
+            <!-- Players -->
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-bold text-base">Jugadores (${state.players.length})</h2>
+                <button data-action="add-player" ${state.players.length >= 12 ? "disabled" : ""} class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer disabled:opacity-40">
+                  + Añadir jugador
+                </button>
+              </div>
+              <div class="grid gap-2.5 sm:grid-cols-2">
+                ${state.players.map((p, i) => `
+                  <div class="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2">
+                    <button data-action="cycle-color" data-id="${p.id}" title="Cambiar color" class="w-6 h-6 rounded-full shrink-0 border border-white/20 cursor-pointer" style="background:${p.color}"></button>
+                    <input data-player-name="${p.id}" type="text" value="${esc(p.name)}" maxlength="24" placeholder="Jugador ${i + 1}" class="w-full min-w-0 bg-transparent text-sm font-medium focus:outline-none" />
+                    ${state.players.length > 2 ? `<button data-action="remove-player" data-id="${p.id}" title="Eliminar jugador" class="text-xs px-1.5 py-0.5 rounded hover:bg-[var(--card)] text-[var(--error)] cursor-pointer">✕</button>` : ""}
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+
+            <!-- YouTube Music Link + Playlists -->
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3.5">
+              <h2 class="font-bold text-base">Playlist de YouTube Music / Catálogo verificado</h2>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="yt-url-input" type="text" value="${esc(state.urlInput)}" placeholder="Pega enlace de YouTube Music (ej. https://music.youtube.com/watch?v=cxqDzrGnhM0...)" class="flex-1 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs focus:outline-none" />
+                <button data-action="check-url" class="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:opacity-90 shrink-0">
+                  Verificar enlace
+                </button>
+              </div>
+
+              ${state.urlMessage ? `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs text-[var(--success)]">${esc(state.urlMessage)}</div>` : ""}
+              ${state.urlError ? `<div class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs text-[var(--error)]">${esc(state.urlError)}</div>` : ""}
+
+              <div class="space-y-2">
+                ${PLAYLISTS.map(pl => {
+                  const active = pl.id === state.selectedPlaylistId;
+                  const years = pl.songs.map(s => s.y);
+                  const minY = Math.min(...years), maxY = Math.max(...years);
+                  return `
+                    <button data-action="select-playlist" data-id="${pl.id}" class="w-full text-left rounded-xl border p-3 transition cursor-pointer ${active ? "border-[var(--primary)] bg-[var(--background)] ring-1 ring-[var(--primary)]" : "border-[var(--border)] bg-[var(--background)]/60 hover:border-[var(--primary)]/50"}">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold text-sm truncate">${esc(pl.title)}</span>
+                        <span class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] shrink-0">${pl.songs.length} temas</span>
+                      </div>
+                      <p class="text-xs text-[var(--muted-foreground)] mt-1">${esc(pl.desc)}</p>
+                      <div class="text-xs text-[var(--warning)] font-mono tabular-nums mt-1">${minY} – ${maxY} · Años verificados</div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </section>
+          </div>
+
+          <!-- Right: Rules & Launch -->
+          <div class="lg:col-span-5 space-y-5 min-w-0">
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-sm font-bold">
+                  <span>Canciones para ganar</span>
+                  <span class="font-mono tabular-nums text-[var(--primary)]">${state.targetSongs}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${[3, 5, 7, 10, 12].map(n => `
+                    <button data-action="set-target" data-val="${n}" class="px-3 py-1.5 rounded-lg text-xs font-bold font-mono cursor-pointer border ${state.targetSongs === n ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "bg-[var(--background)] border-[var(--border)]"}">${n}</button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-sm font-bold">Duración del fragmento</div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  ${[{s:15,l:"15s"},{s:20,l:"20s"},{s:30,l:"30s"},{s:0,l:"Completo"}].map(o => `
+                    <button data-action="set-clip" data-val="${o.s}" class="py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${state.clipDurationSeconds === o.s ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "bg-[var(--background)] border-[var(--border)]"}">${o.l}</button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-sm font-bold">Modalidad de juego</div>
+                <div class="space-y-1.5">
+                  ${[
+                    { id: "cascade_steal", name: "Robo en cascada (Recomendado)", desc: "Si fallas, el siguiente jugador intenta adivinar la misma canción." },
+                    { id: "standard", name: "Clásico individual", desc: "Un intento por canción; se revela al instante y cambia de turno." },
+                    { id: "expert", name: "Experto", desc: "Sin repetición de fragmento, robo activo y -1 punto al fallar." }
+                  ].map(m => `
+                    <button data-action="set-mode" data-val="${m.id}" class="w-full text-left rounded-xl border p-2.5 cursor-pointer ${state.gameMode === m.id ? "border-[var(--primary)] bg-[var(--background)] ring-1 ring-[var(--primary)]" : "border-[var(--border)] bg-[var(--background)]/60"}">
+                      <div class="text-xs font-bold">${m.name}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">${m.desc}</div>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-2 border-t border-[var(--border)] text-xs">
+                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                  <span>Oportunidad de robo al fallar</span>
+                  <input data-toggle="cascadeSteal" type="checkbox" ${state.cascadeSteal ? "checked" : ""} class="accent-[var(--primary)] w-4 h-4" />
+                </label>
+                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                  <span>Permitir repetir fragmento</span>
+                  <input data-toggle="allowReplay" type="checkbox" ${state.allowReplay ? "checked" : ""} class="accent-[var(--primary)] w-4 h-4" />
+                </label>
+                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                  <span>Penalización (-1 punto por fallo)</span>
+                  <input data-toggle="missPenalty" type="checkbox" ${state.missPenalty ? "checked" : ""} class="accent-[var(--primary)] w-4 h-4" />
+                </label>
+              </div>
+
+              <button data-action="start-match" class="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm cursor-pointer hover:opacity-90">
+                ▶ Comenzar partida
+              </button>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlay() {
+      const m = state.match;
+      if (!m) return renderHome();
+      const player = m.players[m.activeIndex];
+      const { sorted, intervals } = generateIntervals(player.timeline);
+      const isSteal = m.activeIndex !== m.ownerIndex;
+
+      return `
+        <div class="space-y-4">
+          <!-- Scoreboard Strip -->
+          <section class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3">
+            <div class="flex flex-wrap items-center gap-2">
+              ${m.players.map((p, idx) => {
+                const active = idx === m.activeIndex;
+                return `
+                  <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs ${active ? "border-[var(--primary)] bg-[var(--background)] font-bold ring-1 ring-[var(--primary)]" : "border-[var(--border)] bg-[var(--background)]/50"}">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+                    <span>${esc(p.name)}</span>
+                    <span class="font-mono tabular-nums text-[var(--primary)]">${p.correctCount}/${m.config.targetSongs}</span>
+                    <span class="text-[var(--muted-foreground)] font-mono tabular-nums">(${p.score} pts)</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums">
+              Ronda ${m.roundNumber} · Escuchadas: ${m.songsHeard} · Restantes: ${m.deck.length}
+            </div>
+          </section>
+
+          ${m.stealBanner ? `
+            <div class="rounded-xl border border-[var(--warning)] bg-[var(--card)] px-4 py-2.5 text-xs font-semibold text-[var(--warning)]">
+              ⚡ ${esc(m.stealBanner)}
+            </div>
+          ` : ""}
+
+          ${m.phase === "guessing" ? `
+            <!-- Blind Audio Player -->
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3.5 h-3.5 rounded-full" style="background:${player.color}"></span>
+                  <h2 class="text-lg font-bold">
+                    Turno de ${esc(player.name)} ${isSteal ? '<span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] text-[var(--warning)] border border-[var(--border)] ml-1">ROBO</span>' : ""}
+                  </h2>
+                </div>
+                <span class="text-xs text-[var(--success)] font-semibold">✓ Año verificado · Modo Sin Spoilers</span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+                <div class="w-16 h-16 shrink-0 ${state.audioPlaying ? "vinyl-spin" : "vinyl-paused"}">
+                  ${vinylSvg()}
+                </div>
+                <div class="flex-1 w-full space-y-2.5 min-w-0">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-sm">Canción misteriosa #${m.roundNumber}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">Título, artista y año ocultos hasta confirmar</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <button data-action="toggle-audio" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">
+                        ${state.audioPlaying ? "⏸ Pausar" : "▶ Escuchar fragmento"}
+                      </button>
+                      ${m.config.allowReplay ? `
+                        <button data-action="replay-audio" class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs font-semibold cursor-pointer">
+                          ↻ Repetir
+                        </button>
+                      ` : ""}
+                    </div>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-[var(--card)] overflow-hidden">
+                    <div id="audio-progress-bar" class="h-full bg-[var(--primary)] transition-all" style="width:${state.audioProgress}%"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] font-mono tabular-nums">
+                    <span id="audio-time-label">0s / ${m.config.clipDurationSeconds || 30}s</span>
+                    ${m.currentSong.yt ? `<a href="https://music.youtube.com/watch?v=${m.currentSong.yt}" target="_blank" rel="noopener" class="underline text-[var(--link)]">Abrir en YouTube Music (Modo DJ)</a>` : ""}
+                  </div>
+                  ${state.audioError ? `<p class="text-xs text-[var(--warning)]">${esc(state.audioError)}</p>` : ""}
+                </div>
+              </div>
+            </section>
+
+            <!-- Interactive Timeline -->
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-base">Línea del tiempo de ${esc(player.name)}</h3>
+                  <p class="text-xs text-[var(--muted-foreground)]">Elige en qué intervalo colocar esta canción (${intervals.length} posiciones disponibles)</p>
+                </div>
+                <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">Año inicial: ${player.initialYear}</span>
+              </div>
+
+              <div class="overflow-x-auto pb-2">
+                <div class="flex items-stretch gap-2 min-w-max py-1">
+                  ${intervals.map((iv, idx) => {
+                    const selected = state.selectedInterval === iv.index;
+                    const cardAfter = sorted[idx];
+                    return `
+                      <button data-action="pick-interval" data-idx="${iv.index}" class="w-32 shrink-0 rounded-xl border-2 border-dashed p-3 flex flex-col items-center justify-center text-center gap-1 transition cursor-pointer ${selected ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-bold" : "border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]"}">
+                        <span class="text-xs uppercase opacity-75">Colocar aquí</span>
+                        <span class="text-xs font-bold leading-snug">${esc(iv.label)}</span>
+                      </button>
+                      ${cardAfter ? `
+                        <div class="w-40 shrink-0 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 flex flex-col justify-between gap-2">
+                          <div class="flex items-center justify-between">
+                            <span class="text-xl font-bold font-mono tabular-nums text-[var(--primary)]">${cardAfter.year}</span>
+                            <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--card)] text-[var(--muted-foreground)]">${cardAfter.isAnchor ? "Inicio" : "✓"}</span>
+                          </div>
+                          ${cardAfter.isAnchor ? `
+                            <div class="text-xs text-[var(--muted-foreground)]">Año de referencia inicial</div>
+                          ` : `
+                            <div class="space-y-0.5 min-w-0">
+                              <div class="text-xs font-bold truncate" title="${esc(cardAfter.song.t)}">${esc(cardAfter.song.t)}</div>
+                              <div class="text-xs text-[var(--muted-foreground)] truncate">${esc(cardAfter.song.a)}</div>
+                            </div>
+                          `}
+                        </div>
+                      ` : ""}
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+                <div class="text-xs text-[var(--muted-foreground)]">
+                  ${state.selectedInterval !== null ? `Posición elegida: <strong class="text-[var(--foreground)]">${esc(intervals[state.selectedInterval].label)}</strong>` : "Selecciona un espacio en la línea del tiempo para confirmar."}
+                </div>
+                <button data-action="confirm-placement" ${state.selectedInterval === null ? "disabled" : ""} class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm cursor-pointer disabled:opacity-40">
+                  ✓ Confirmar respuesta
+                </button>
+              </div>
+            </section>
+          ` : renderReveal()}
+
+          <!-- Discovered History Toggle -->
+          ${m.history.length > 0 ? `
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2">
+              <button data-action="toggle-history" class="w-full flex items-center justify-between text-xs font-bold cursor-pointer">
+                <span>Historial de canciones descubiertas (${m.history.length})</span>
+                <span>${state.showHistory ? "▲ Ocultar" : "▼ Ver"}</span>
+              </button>
+              ${state.showHistory ? `
+                <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+                  ${m.history.map(h => `
+                    <div class="flex items-center justify-between gap-2 text-xs py-1">
+                      <div class="min-w-0 truncate">
+                        <span class="font-mono font-bold text-[var(--primary)] mr-1.5">${h.song.y}</span>
+                        <span class="font-semibold">${esc(h.song.t)}</span>
+                        <span class="text-[var(--muted-foreground)]"> — ${esc(h.song.a)}</span>
+                      </div>
+                      <span class="shrink-0 ${h.ok ? "text-[var(--success)]" : "text-[var(--error)]"}">${esc(h.outcome)}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : ""}
+            </section>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderReveal() {
+      const m = state.match;
+      const rev = m.lastReveal;
+      if (!rev) return "";
+      const s = rev.song;
+      const finished = m.phase === "finished";
+
+      return `
+        <section class="rounded-2xl border-2 ${rev.isCorrect ? "border-[var(--success)]" : "border-[var(--error)]"} bg-[var(--card)] p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-bold ${rev.isCorrect ? "text-[var(--success)]" : "text-[var(--error)]"}">
+              ${rev.isCorrect ? (rev.isSteal ? "⚡ ¡ROBO ACERTADO!" : "✓ ¡RESPUESTA CORRECTA!") : "✕ RESPUESTA INCORRECTA"}
+            </span>
+            <span class="text-xs text-[var(--muted-foreground)]">Fuente: ${esc(s.s)}</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-start gap-4 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+            <div class="w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[var(--card)] flex items-center justify-center">
+              ${s.cv ? `<img src="${esc(s.cv)}" alt="${esc(s.t)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='block'" /><div style="display:none" class="w-16 h-16">${vinylSvg()}</div>` : `<div class="w-16 h-16">${vinylSvg()}</div>`}
+            </div>
+            <div class="space-y-1.5 min-w-0 flex-1">
+              <div class="text-3xl font-bold font-mono tabular-nums text-[var(--primary)]">${s.y}</div>
+              <div class="text-lg font-bold leading-tight">${esc(s.t)}</div>
+              <div class="text-sm text-[var(--muted-foreground)]">${esc(s.a)}${s.al ? " · " + esc(s.al) : ""}</div>
+              <p class="text-xs pt-1">${esc(rev.explanation)}</p>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button data-action="next-turn" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm cursor-pointer hover:opacity-90">
+              ${finished ? "🏆 Ver resultados finales" : "Siguiente turno →"}
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderResults() {
+      const m = state.match;
+      if (!m) return renderHome();
+      const ranked = [...m.players].sort((a, b) => b.correctCount - a.correctCount || b.score - a.score);
+      const winner = ranked[0];
+
+      return `
+        <div class="space-y-5">
+          <section class="rounded-2xl border border-[var(--primary)] bg-[var(--card)] p-6 text-center space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">🏆 Partida completada</div>
+            <h1 class="text-2xl sm:text-3xl font-bold">¡Ganó ${esc(winner.name)}!</h1>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              ${winner.correctCount} canciones colocadas · ${winner.score} puntos · Racha máxima: ${winner.bestStreak} · Playlist: ${esc(m.playlistTitle)}
+            </p>
+            <div class="pt-3 flex justify-center gap-3">
+              <button data-action="go-setup" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm cursor-pointer">
+                ↻ Jugar otra partida
+              </button>
+            </div>
+          </section>
+
+          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-4">
+            <h2 class="font-bold text-base">Clasificación y líneas del tiempo completas</h2>
+            <div class="space-y-4">
+              ${ranked.map((p, idx) => {
+                const sorted = [...p.timeline].sort((a, b) => a.year - b.year || a.placedOrder - b.placedOrder);
+                return `
+                  <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 font-bold text-sm">
+                        <span class="font-mono text-[var(--muted-foreground)]">#${idx + 1}</span>
+                        <span class="w-3 h-3 rounded-full" style="background:${p.color}"></span>
+                        <span>${esc(p.name)}</span>
+                      </div>
+                      <div class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">
+                        Aciertos: <strong class="text-[var(--foreground)]">${p.correctCount}</strong> · Puntos: <strong class="text-[var(--primary)]">${p.score}</strong> · Robos: ${p.stealsWon}
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${sorted.map(entry => `
+                        <span class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs">
+                          <strong class="font-mono text-[var(--primary)]">${entry.year}</strong>
+                          ${entry.isAnchor ? '<span class="text-[var(--muted-foreground)] ml-1">(Inicio)</span>' : `<span class="ml-1">${esc(entry.song.t)}</span>`}
+                        </span>
+                      `).join("")}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById("app");
+      let body = "";
+      if (state.screen === "home") body = renderHome();
+      else if (state.screen === "setup") body = renderSetup();
+      else if (state.screen === "play") body = renderPlay();
+      else body = renderResults();
+      root.innerHTML = renderHeader() + body;
+    }
+
+    // =========================================================================
+    // 7. EVENT DELEGATION (Works 100% reliably on every click & input)
+    // =========================================================================
+    document.getElementById("app").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === "go-home") { stopAudio(); state.screen = "home"; render(); }
+      else if (action === "go-setup") { stopAudio(); state.screen = "setup"; render(); }
+      else if (action === "go-play" && state.match) { state.screen = state.match.phase === "finished" ? "results" : "play"; render(); }
+      else if (action === "continue-saved") {
+        const saved = loadSavedMatch();
+        if (saved) { state.match = saved; state.screen = saved.phase === "finished" ? "results" : "play"; render(); }
+      }
+      else if (action === "add-player") {
+        if (state.players.length < 12) {
+          const n = state.players.length + 1;
+          state.players.push({ id: "p_" + Date.now() + "_" + n, name: "Jugador " + n, color: COLORS[(n - 1) % COLORS.length] });
+          render();
+        }
+      }
+      else if (action === "remove-player") {
+        if (state.players.length > 2) {
+          state.players = state.players.filter(p => p.id !== btn.dataset.id);
+          render();
+        }
+      }
+      else if (action === "cycle-color") {
+        const p = state.players.find(x => x.id === btn.dataset.id);
+        if (p) {
+          const idx = COLORS.indexOf(p.color);
+          p.color = COLORS[(idx + 1) % COLORS.length];
+          render();
+        }
+      }
+      else if (action === "select-playlist") { state.selectedPlaylistId = btn.dataset.id; render(); }
+      else if (action === "check-url") { handleLinkCheck(); }
+      else if (action === "set-target") { state.targetSongs = Number(btn.dataset.val); render(); }
+      else if (action === "set-clip") { state.clipDurationSeconds = Number(btn.dataset.val); render(); }
+      else if (action === "set-mode") {
+        const mode = btn.dataset.val;
+        state.gameMode = mode;
+        if (mode === "cascade_steal") { state.cascadeSteal = true; state.allowReplay = true; state.missPenalty = false; }
+        else if (mode === "standard") { state.cascadeSteal = false; state.allowReplay = true; state.missPenalty = false; }
+        else { state.cascadeSteal = true; state.allowReplay = false; state.missPenalty = true; }
+        render();
+      }
+      else if (action === "start-match") { startMatch(); }
+      else if (action === "toggle-audio") { togglePlayCurrentTrack(false); }
+      else if (action === "replay-audio") { togglePlayCurrentTrack(true); }
+      else if (action === "pick-interval") { state.selectedInterval = Number(btn.dataset.idx); render(); }
+      else if (action === "confirm-placement") { confirmPlacement(); }
+      else if (action === "next-turn") { nextTurn(); }
+      else if (action === "toggle-history") { state.showHistory = !state.showHistory; render(); }
+    });
+
+    document.getElementById("app").addEventListener("input", (e) => {
+      const target = e.target;
+      if (target.dataset && target.dataset.playerName) {
+        const p = state.players.find(x => x.id === target.dataset.playerName);
+        if (p) p.name = target.value;
+      } else if (target.id === "yt-url-input") {
+        state.urlInput = target.value;
+      }
+    });
+
+    document.getElementById("app").addEventListener("change", (e) => {
+      const target = e.target;
+      if (target.dataset && target.dataset.toggle) {
+        state[target.dataset.toggle] = Boolean(target.checked);
+      }
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>

@@ -104,6 +104,15 @@ export function HomeClient() {
                 <span>Nueva partida</span>
               </Link>
 
+              <Link
+                href="/online"
+                id="home-online-btn"
+                className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/12 px-5 py-3 text-sm font-bold text-[#38BDF8] transition-all hover:bg-[#38BDF8]/20 active:scale-[0.98] sm:px-6 sm:py-3.5 sm:text-base"
+              >
+                <Users className="h-4 w-4 shrink-0" />
+                <span>Jugar Online</span>
+              </Link>
+
               {resumeMatch ? (
                 <Link
                   href={`/play/${resumeMatch.id}`}

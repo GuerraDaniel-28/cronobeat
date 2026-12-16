@@ -142,3 +142,15 @@ CREATE TABLE IF NOT EXISTS match_turns (
 );
 
 CREATE INDEX IF NOT EXISTS idx_match_turns_match_round ON match_turns (match_id, round_number ASC);
+
+-- 9. Online multiplayer rooms (multi-device lobby & live match sync)
+CREATE TABLE IF NOT EXISTS online_rooms (
+  room_code TEXT PRIMARY KEY,
+  status TEXT NOT NULL DEFAULT 'lobby',
+  match_id TEXT,
+  state_json JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_online_rooms_updated ON online_rooms (updated_at DESC);

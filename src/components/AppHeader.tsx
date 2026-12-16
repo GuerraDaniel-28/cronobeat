@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Disc3, PlusCircle, Settings } from "lucide-react";
+import { Disc3, Globe, PlusCircle, Settings } from "lucide-react";
 
 interface AppHeaderProps {
-  activeNav?: "home" | "setup" | "play" | "settings" | "results";
+  activeNav?: "home" | "setup" | "online" | "play" | "settings" | "results";
   rightSlot?: React.ReactNode;
 }
 
@@ -33,6 +33,17 @@ export function AppHeader({ activeNav = "home", rightSlot }: AppHeaderProps) {
         <nav className="flex shrink-0 items-center gap-2" aria-label="Navegación principal">
           {rightSlot}
 
+          {activeNav !== "online" && (
+            <Link
+              href="/online"
+              id="nav-online"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#38BDF8]/35 bg-[#38BDF8]/12 px-3 py-2 text-xs font-bold text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 sm:px-3.5 sm:text-sm"
+            >
+              <Globe className="h-4 w-4 shrink-0" />
+              <span>Online</span>
+            </Link>
+          )}
+
           {activeNav !== "setup" && (
             <Link
               href="/setup"
@@ -40,7 +51,8 @@ export function AppHeader({ activeNav = "home", rightSlot }: AppHeaderProps) {
               className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1ED760] px-3.5 py-2 text-xs font-bold text-[#07160C] transition-all hover:bg-[#2ee870] active:scale-[0.98] sm:px-4 sm:text-sm"
             >
               <PlusCircle className="h-4 w-4 shrink-0" />
-              <span>Nueva partida</span>
+              <span className="hidden xs:inline sm:inline">Nueva partida</span>
+              <span className="inline sm:hidden">Jugar</span>
             </Link>
           )}
 

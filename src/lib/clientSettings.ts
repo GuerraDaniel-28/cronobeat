@@ -48,3 +48,17 @@ export function getLastActiveMatchId(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(LAST_MATCH_KEY);
 }
+
+const DEVICE_SESSION_KEY = "cronobeat_device_session_id_v1";
+
+export function getOrCreateDeviceSessionId(): string {
+  if (typeof window === "undefined") return "ssr_device";
+  const existing = window.localStorage.getItem(DEVICE_SESSION_KEY);
+  if (existing && existing.length >= 6) return existing;
+  const generated =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? `dev_${crypto.randomUUID()}`
+      : `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  window.localStorage.setItem(DEVICE_SESSION_KEY, generated);
+  return generated;
+}

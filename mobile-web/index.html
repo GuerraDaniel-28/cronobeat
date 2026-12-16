@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b0e" />
+  <title>CronoBeat Android</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(30,215,96,0.14), transparent 55%),
+                  linear-gradient(180deg, #0b0e13 0%, #07090c 100%);
+      color: #f4f6f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(18, 23, 31, 0.96);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 28px 22px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #1ed760;
+      background: rgba(30,215,96,0.12);
+      border: 1px solid rgba(30,215,96,0.3);
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+    p { font-size: 13px; line-height: 1.5; color: #9aa6b6; margin-bottom: 18px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #d2dbe6; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      background: #0c1016;
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus { border-color: #1ed760; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 18px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      margin-bottom: 10px;
+    }
+    .btn-primary { background: #1ed760; color: #07160c; }
+    .btn-secondary {
+      background: rgba(56,189,248,0.12);
+      color: #38bdf8;
+      border: 1px solid rgba(56,189,248,0.35);
+    }
+    .hint { font-size: 11px; color: #7e8b9c; margin-top: 8px; text-align: center; }
+    .err {
+      display: none;
+      background: rgba(255,82,94,0.12);
+      border: 1px solid rgba(255,82,94,0.35);
+      color: #ff9ca3;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">CronoBeat · App Android</span>
+    <h1>Conecta tu servidor</h1>
+    <p>
+      Pega la URL de tu despliegue de CronoBeat (por ejemplo de Vercel) para jugar online por
+      salas con código, verificar canciones de YouTube Music con Gemini IA y sincronizar turnos en
+      tiempo real.
+    </p>
+
+    <div id="errBox" class="err"></div>
+
+    <label for="serverUrl">URL de CronoBeat (Vercel o servidor propio)</label>
+    <input
+      id="serverUrl"
+      type="url"
+      placeholder="https://cronobeat.vercel.app"
+      autocomplete="url"
+    />
+
+    <button id="connectBtn" class="btn btn-primary" type="button">
+      Abrir CronoBeat Online
+    </button>
+
+    <a id="offlineBtn" class="btn btn-secondary" href="./offline.html">
+      Jugar ahora en modo local sin servidor
+    </a>
+
+    <p class="hint">
+      La URL se guarda en tu dispositivo para abrir directo la próxima vez.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      var KEY = "cronobeat_android_server_url_v1";
+      var input = document.getElementById("serverUrl");
+      var btn = document.getElementById("connectBtn");
+      var err = document.getElementById("errBox");
+
+      var saved = "";
+      try { saved = localStorage.getItem(KEY) || ""; } catch (e) {}
+      if (saved) {
+        input.value = saved;
+      }
+
+      btn.addEventListener("click", function () {
+        err.style.display = "none";
+        var raw = (input.value || "").trim();
+        if (!raw) {
+          err.textContent = "Escribe la URL de tu despliegue (ej. https://tu-app.vercel.app).";
+          err.style.display = "block";
+          return;
+        }
+        if (!/^https?:\/\//i.test(raw)) {
+          raw = "https://" + raw;
+        }
+        try {
+          var parsed = new URL(raw);
+          localStorage.setItem(KEY, parsed.origin);
+          window.location.href = parsed.origin;
+        } catch (e) {
+          err.textContent = "URL inválida. Ejemplo: https://cronobeat.vercel.app";
+          err.style.display = "block";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

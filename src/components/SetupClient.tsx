@@ -826,7 +826,7 @@ export function SetupClient() {
                 </div>
               </div>
 
-              {/* Multiplayer Mode Architecture Box (Section 14) */}
+              {/* Multiplayer Mode Selector */}
               <div className="rounded-xl border border-white/[0.08] bg-[#0e1217] p-3.5 space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#8e9bad]">
                   Modalidad de dispositivos
@@ -836,10 +836,15 @@ export function SetupClient() {
                     <Smartphone className="h-4 w-4 text-[#1ED760] shrink-0" />
                     <span className="font-semibold leading-tight">Mismo dispositivo</span>
                   </div>
-                  <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[#687587]">
+                  <button
+                    type="button"
+                    id="setup-go-online-btn"
+                    onClick={() => router.push("/online")}
+                    className="flex items-center gap-2 rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-2 text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 cursor-pointer"
+                  >
                     <Globe className="h-4 w-4 shrink-0" />
-                    <span className="leading-tight">Online por sala (V2)</span>
-                  </div>
+                    <span className="font-semibold leading-tight">Online por sala →</span>
+                  </button>
                 </div>
               </div>
 

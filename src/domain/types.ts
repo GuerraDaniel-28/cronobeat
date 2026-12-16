@@ -140,6 +140,7 @@ export interface PlayerConfigInput {
   name: string;
   accentColor?: string;
   initialYear?: number;
+  deviceSessionId?: string | null;
 }
 
 export interface MatchConfig {
@@ -278,4 +279,27 @@ export interface MatchSummaryStats {
   decadesCovered: number[];
   narrowestHit: { playerName: string; spanYears: number } | null;
   longestStreak: { playerName: string; streak: number } | null;
+}
+
+export interface OnlineRoomParticipant {
+  id: string;
+  deviceSessionId: string;
+  name: string;
+  accentColor: string;
+  isHost: boolean;
+  joinedAt: string;
+  lastSeenAt: string;
+}
+
+export interface OnlineRoomState {
+  roomCode: string;
+  status: "lobby" | "playing" | "finished";
+  hostDeviceSessionId: string;
+  playlistId: string;
+  playlistTitle: string;
+  config: Omit<MatchConfig, "playlistId" | "playlistTitle">;
+  participants: OnlineRoomParticipant[];
+  matchId: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

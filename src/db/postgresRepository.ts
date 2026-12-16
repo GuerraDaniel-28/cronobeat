@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
-import type { MatchState, PlaylistRecord, SongMetadata } from "@/domain/types";
+import type {
+  MatchState,
+  OnlineRoomState,
+  PlaylistRecord,
+  SongMetadata,
+} from "@/domain/types";
 import type { IGameRepository, MatchSummaryRow } from "./types";
 
 /**
@@ -395,5 +400,52 @@ export class PostgresRepository implements IGameRepository {
     await this.init();
     const res = await this.pool.query(`SELECT * FROM songs WHERE id = $1`, [id]);
     return res.rows[0] ? this.mapSongRow(res.rows[0]) : null;
+  }
+
+  async saveOnlineRoom(room: OnlineRoomState): Promise<void> {
+    await this.init();
+    await this.pool.query(
+      `INSERT INTO online_rooms (room_code, status, match_id, state_json, created_at, updated_at)
+       VALUES ($1, $2, $3, $4::jsonb, $5, $6)
+       ON CONFLICT (room_code) DO UPDATE SET
+         status = EXCLUDED.status,
+         match_id = EXCLUDED.match_id,
+         state_json = EXCLUDED.state_json,
+         updated_at = EXCLUDED.updated_at`,
+      [
+        room.roomCode.toUpperCase(),
+        room.status,
+        room.matchId,
+        JSON.stringify(room),
+        room.createdAt,
+        room.updatedAt,
+      ]
+    );
+  }
+
+  async getOnlineRoomByCode(roomCode: string): Promise<OnlineRoomState | null> {
+    await this.init();
+    const res = await this.pool.query(
+      `SELECT state_json FROM online_rooms WHERE room_code = $1`,
+      [roomCode.trim().toUpperCase()]
+    );
+    const row = res.rows[0];
+    if (!row) return null;
+    return typeof row.state_json === "string"
+      ? (JSON.parse(row.state_json) as OnlineRoomState)
+      : (row.state_json as OnlineRoomState);
+  }
+
+  async listActiveOnlineRooms(limit = 10): Promise<OnlineRoomState[]> {
+    await this.init();
+    const res = await this.pool.query(
+      `SELECT state_json FROM online_rooms ORDER BY updated_at DESC LIMIT $1`,
+      [limit]
+    );
+    return res.rows.map((row) =>
+      typeof row.state_json === "string"
+        ? (JSON.parse(row.state_json) as OnlineRoomState)
+        : (row.state_json as OnlineRoomState)
+    );
   }
 }

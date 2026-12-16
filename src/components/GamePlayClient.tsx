@@ -10,6 +10,7 @@ import {
   Disc3,
   Eye,
   Flag,
+  Globe,
   History,
   Loader2,
   Music,
@@ -27,7 +28,10 @@ import type { ClientMatchView } from "@/domain/clientView";
 import { computeLeaderboard } from "@/domain/gameEngine";
 import { countPlacedSongs, getAvailableIntervals } from "@/domain/timeline";
 import type { TimelineInterval } from "@/domain/types";
-import { saveLastActiveMatchId } from "@/lib/clientSettings";
+import {
+  getOrCreateDeviceSessionId,
+  saveLastActiveMatchId,
+} from "@/lib/clientSettings";
 
 interface GamePlayClientProps {
   matchId: string;
@@ -39,11 +43,16 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deviceSessionId, setDeviceSessionId] = useState<string>("");
 
   const [selectedInterval, setSelectedInterval] = useState<TimelineInterval | null>(null);
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const [inspectPlayerId, setInspectPlayerId] = useState<string | null>(null);
   const [confirmEndEarly, setConfirmEndEarly] = useState(false);
+
+  useEffect(() => {
+    setDeviceSessionId(getOrCreateDeviceSessionId());
+  }, []);
 
   const fetchMatch = useCallback(async () => {
     try {
@@ -71,6 +80,19 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
     fetchMatch();
   }, [fetchMatch]);
 
+  // Live multi-device synchronization every 1.5s for online rooms
+  useEffect(() => {
+    if (!match || match.multiplayerMode !== "online_realtime" || match.status === "finished") {
+      return;
+    }
+    const timer = setInterval(() => {
+      if (!actionBusy) {
+        fetchMatch();
+      }
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [match, actionBusy, fetchMatch]);
+
   const dispatchAction = useCallback(
     async (
       payload: Record<string, unknown>
@@ -83,7 +105,10 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
+            body: JSON.stringify({
+              ...payload,
+              deviceSessionId: deviceSessionId || getOrCreateDeviceSessionId(),
+            }),
           }
         );
         const data = (await res.json()) as {
@@ -110,13 +135,18 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
         setActionBusy(false);
       }
     },
-    [matchId, router]
+    [matchId, router, deviceSessionId]
   );
 
   const activePlayer = match ? match.players[match.activePlayerIndex] : null;
   const ownerPlayer = match ? match.players[match.ownerPlayerIndex] : null;
   const isStealTurn =
     match !== null && match.activePlayerIndex !== match.ownerPlayerIndex;
+  const isOnlineMatch = match?.multiplayerMode === "online_realtime";
+  const canControlActiveTurn =
+    !isOnlineMatch ||
+    !activePlayer?.deviceSessionId ||
+    activePlayer.deviceSessionId === deviceSessionId;
 
   const activeIntervals = useMemo(
     () => (activePlayer ? getAvailableIntervals(activePlayer.timeline) : []),
@@ -575,12 +605,35 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
                 </span>
               </div>
 
+              {isOnlineMatch && (
+                <div
+                  id="online-turn-status-banner"
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                    canControlActiveTurn
+                      ? "border-[#1ED760]/40 bg-[#1ED760]/12 text-[#1ED760]"
+                      : "border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#38BDF8]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Globe className="h-4 w-4 shrink-0" />
+                    {canControlActiveTurn
+                      ? "¡Es tu turno! Selecciona un intervalo en tu línea del tiempo y confirma."
+                      : `Turno de ${activePlayer.name} — esperando su respuesta en tiempo real...`}
+                  </span>
+                  <span className="font-mono-num text-[10px] opacity-80">
+                    Sala {match.roomCode}
+                  </span>
+                </div>
+              )}
+
               <TimelineBoard
                 entries={activePlayer.timeline}
                 playerAccentColor={activePlayer.accentColor}
-                interactive
+                interactive={canControlActiveTurn}
                 selectedIntervalIndex={selectedInterval?.index ?? null}
-                onSelectInterval={(interval) => setSelectedInterval(interval)}
+                onSelectInterval={(interval) => {
+                  if (canControlActiveTurn) setSelectedInterval(interval);
+                }}
               />
 
               {/* Confirm Answer Footer */}
@@ -591,7 +644,12 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
                       selectedInterval ? "text-[#1ED760]" : "text-[#687587]"
                     }`}
                   />
-                  {selectedInterval ? (
+                  {!canControlActiveTurn ? (
+                    <span className="text-[#8e9bad]">
+                      Solo <strong className="text-white">{activePlayer.name}</strong> puede
+                      confirmar este turno desde su dispositivo.
+                    </span>
+                  ) : selectedInterval ? (
                     <span className="text-[#c7d1de]">
                       Posición elegida:{" "}
                       <strong className="text-white">{selectedInterval.label}</strong>
@@ -606,7 +664,7 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
                 <button
                   type="button"
                   id="confirm-placement-btn"
-                  disabled={!selectedInterval || actionBusy}
+                  disabled={!selectedInterval || actionBusy || !canControlActiveTurn}
                   onClick={handleConfirmPlacement}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1ED760] px-7 py-3.5 text-sm font-bold text-[#07160C] shadow-lg shadow-[#1ED760]/20 transition-all hover:bg-[#2ee870] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-[#687587] disabled:shadow-none cursor-pointer"
                 >

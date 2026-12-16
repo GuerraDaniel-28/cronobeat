@@ -14,6 +14,7 @@ import type {
   MatchConfig,
   MatchState,
   MatchSummaryStats,
+  MultiplayerMode,
   PlayerConfigInput,
   PlayerState,
   RevealPayload,
@@ -134,6 +135,8 @@ export function toBlindTrackView(
 
 export interface CreateMatchInput {
   id?: string;
+  roomCode?: string;
+  multiplayerMode?: MultiplayerMode;
   players: PlayerConfigInput[];
   config: MatchConfig;
   songs: SongMetadata[];
@@ -185,14 +188,14 @@ export function createMatch(input: CreateMatchInput): MatchState {
       currentStreak: 0,
       bestStreak: 0,
       narrowestIntervalWon: null,
-      deviceSessionId: null,
+      deviceSessionId: p.deviceSessionId ?? null,
     };
   });
 
   return {
     id: matchId,
-    roomCode: generateRoomCode(rng),
-    multiplayerMode: "local_pass_and_play",
+    roomCode: input.roomCode ?? generateRoomCode(rng),
+    multiplayerMode: input.multiplayerMode ?? "local_pass_and_play",
     status: "playing",
     config: input.config,
     players,

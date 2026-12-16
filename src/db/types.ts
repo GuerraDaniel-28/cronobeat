@@ -1,4 +1,9 @@
-import type { MatchState, PlaylistRecord, SongMetadata } from "@/domain/types";
+import type {
+  MatchState,
+  OnlineRoomState,
+  PlaylistRecord,
+  SongMetadata,
+} from "@/domain/types";
 
 export interface MatchSummaryRow {
   id: string;
@@ -31,4 +36,7 @@ export interface IGameRepository {
   listRecentMatches(limit?: number): Promise<MatchSummaryRow[]>;
   deleteMatch(id: string): Promise<void>;
   getSongById(id: string): Promise<SongMetadata | null>;
+  saveOnlineRoom(room: OnlineRoomState): Promise<void>;
+  getOnlineRoomByCode(roomCode: string): Promise<OnlineRoomState | null>;
+  listActiveOnlineRooms(limit?: number): Promise<OnlineRoomState[]>;
 }

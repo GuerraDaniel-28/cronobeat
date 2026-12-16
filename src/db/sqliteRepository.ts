@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { MatchState, PlaylistRecord, SongMetadata } from "@/domain/types";
+import type {
+  MatchState,
+  OnlineRoomState,
+  PlaylistRecord,
+  SongMetadata,
+} from "@/domain/types";
 import type { IGameRepository, MatchSummaryRow } from "./types";
 
 const SQLITE_SCHEMA = `
@@ -105,6 +110,15 @@ CREATE TABLE IF NOT EXISTS timeline_entries (
   is_initial_anchor INTEGER NOT NULL DEFAULT 0,
   placed_order INTEGER NOT NULL DEFAULT 0,
   placed_via_steal INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS online_rooms (
+  room_code TEXT PRIMARY KEY,
+  status TEXT NOT NULL DEFAULT 'lobby',
+  match_id TEXT,
+  state_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
 );
 `;
 
@@ -596,5 +610,44 @@ export class SqliteRepository implements IGameRepository {
       | Record<string, unknown>
       | undefined;
     return row ? this.mapSongRow(row) : null;
+  }
+
+  async saveOnlineRoom(room: OnlineRoomState): Promise<void> {
+    await this.init();
+    const db = this.getDb();
+    db.prepare(
+      `INSERT INTO online_rooms (room_code, status, match_id, state_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(room_code) DO UPDATE SET
+         status = excluded.status,
+         match_id = excluded.match_id,
+         state_json = excluded.state_json,
+         updated_at = excluded.updated_at`
+    ).run(
+      room.roomCode.toUpperCase(),
+      room.status,
+      room.matchId,
+      JSON.stringify(room),
+      room.createdAt,
+      room.updatedAt
+    );
+  }
+
+  async getOnlineRoomByCode(roomCode: string): Promise<OnlineRoomState | null> {
+    await this.init();
+    const db = this.getDb();
+    const row = db
+      .prepare(`SELECT state_json FROM online_rooms WHERE room_code = ?`)
+      .get(roomCode.trim().toUpperCase()) as { state_json: string } | undefined;
+    return row ? (JSON.parse(row.state_json) as OnlineRoomState) : null;
+  }
+
+  async listActiveOnlineRooms(limit = 10): Promise<OnlineRoomState[]> {
+    await this.init();
+    const db = this.getDb();
+    const rows = db
+      .prepare(`SELECT state_json FROM online_rooms ORDER BY updated_at DESC LIMIT ?`)
+      .all(limit) as Array<{ state_json: string }>;
+    return rows.map((row) => JSON.parse(row.state_json) as OnlineRoomState);
   }
 }

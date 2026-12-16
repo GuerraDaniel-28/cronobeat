@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CronoBeat</string>
+    <string name="title_activity_main">CronoBeat</string>
+    <string name="package_name">com.cronobeat.app</string>
+    <string name="custom_url_scheme">com.cronobeat.app</string>
+</resources>

@@ -17,18 +17,30 @@ const actionSchema = z.discriminatedUnion("type", [
     type: z.literal("SUBMIT_PLACEMENT"),
     intervalIndex: z.number().int().min(0),
     playerId: z.string().optional(),
+    deviceSessionId: z.string().optional(),
   }),
-  z.object({ type: z.literal("BEGIN_STEAL_TURN") }),
-  z.object({ type: z.literal("ADVANCE_AFTER_REVEAL") }),
+  z.object({
+    type: z.literal("BEGIN_STEAL_TURN"),
+    deviceSessionId: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("ADVANCE_AFTER_REVEAL"),
+    deviceSessionId: z.string().optional(),
+  }),
   z.object({
     type: z.literal("SKIP_UNPLAYABLE_SONG"),
     reason: z.string().max(240).optional(),
+    deviceSessionId: z.string().optional(),
   }),
   z.object({
     type: z.literal("REGISTER_REPLAY"),
     playerId: z.string().optional(),
+    deviceSessionId: z.string().optional(),
   }),
-  z.object({ type: z.literal("FINISH_MATCH_EARLY") }),
+  z.object({
+    type: z.literal("FINISH_MATCH_EARLY"),
+    deviceSessionId: z.string().optional(),
+  }),
 ]);
 
 export async function POST(
@@ -51,6 +63,42 @@ export async function POST(
     const current = await repo.getMatchById(id);
     if (!current) {
       return NextResponse.json({ error: "Partida no encontrada." }, { status: 404 });
+    }
+
+    // Online multi-device turn guard
+    if (current.multiplayerMode === "online_realtime") {
+      const callerSession = parsed.data.deviceSessionId?.trim() || "";
+      const activePlayer = current.players[current.activePlayerIndex];
+      const hostPlayer = current.players[0];
+
+      if (
+        parsed.data.type === "SUBMIT_PLACEMENT" &&
+        activePlayer?.deviceSessionId &&
+        callerSession !== activePlayer.deviceSessionId
+      ) {
+        return NextResponse.json(
+          {
+            error: `Es el turno de ${activePlayer.name}. Espera tu turno en tu dispositivo.`,
+          },
+          { status: 403 }
+        );
+      }
+
+      if (
+        (parsed.data.type === "FINISH_MATCH_EARLY" ||
+          parsed.data.type === "SKIP_UNPLAYABLE_SONG") &&
+        hostPlayer?.deviceSessionId &&
+        activePlayer?.deviceSessionId &&
+        callerSession !== hostPlayer.deviceSessionId &&
+        callerSession !== activePlayer.deviceSessionId
+      ) {
+        return NextResponse.json(
+          {
+            error: "Solo el anfitrión o el jugador en turno puede realizar esta acción.",
+          },
+          { status: 403 }
+        );
+      }
     }
 
     let nextState = current;
