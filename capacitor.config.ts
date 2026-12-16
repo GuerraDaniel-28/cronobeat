@@ -1,6 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-const serverUrl = process.env.CRONOBEAT_SERVER_URL?.trim();
+const DEFAULT_SERVER_URL = "https://cronobeat.vercel.app";
+const serverUrl = process.env.CRONOBEAT_SERVER_URL?.trim() || DEFAULT_SERVER_URL;
 
 const config: CapacitorConfig = {
   appId: "com.cronobeat.app",
@@ -12,10 +13,11 @@ const config: CapacitorConfig = {
     backgroundColor: "#090b0e",
   },
   server: {
-    ...(serverUrl ? { url: serverUrl } : {}),
-    cleartext: true,
+    url: serverUrl,
+    cleartext: serverUrl.startsWith("http://"),
     allowNavigation: [
       "*",
+      "cronobeat.vercel.app",
       "*.vercel.app",
       "*.netlify.app",
       "*.onrender.com",
