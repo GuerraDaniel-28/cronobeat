@@ -287,7 +287,11 @@ export class YouTubeMusicCatalogProvider implements IMusicCatalogProvider {
     if (playlistId && !this.isDynamicRadioOrPersonalList(playlistId)) {
       try {
         if (apiKey) {
-          return await this.fetchViaOfficialDataApi(playlistId, apiKey, maxTracks, urlOrId);
+          try {
+            return await this.fetchViaOfficialDataApi(playlistId, apiKey, maxTracks, urlOrId);
+          } catch {
+            // If API key quota is exhausted or key fails, fall back cleanly to keyless public extraction
+          }
         }
         try {
           return await this.fetchViaPublicPlaylistPage(playlistId, maxTracks, urlOrId);

@@ -352,7 +352,7 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
         }
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 space-y-5">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-28 sm:px-6 sm:pb-6 space-y-5">
         {/* Top Match Metadata Strip */}
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#10141b]/90 px-4 py-3 text-xs">
           <div className="flex flex-wrap items-center gap-3">
@@ -665,19 +665,19 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
               {isOnlineMatch && (
                 <div
                   id="online-turn-status-banner"
-                  className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm font-bold ${
                     canControlActiveTurn
-                      ? "border-[#1ED760]/40 bg-[#1ED760]/12 text-[#1ED760]"
-                      : "border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#38BDF8]"
+                      ? "border-[#1ED760]/50 bg-[#1ED760]/15 text-[#1ED760]"
+                      : "border-[#38BDF8]/45 bg-[#38BDF8]/12 text-[#5ccbfa]"
                   }`}
                 >
                   <span className="inline-flex items-center gap-2">
-                    <Globe className="h-4 w-4 shrink-0" />
+                    <Globe className="h-4.5 w-4.5 shrink-0" />
                     {canControlActiveTurn
-                      ? "¡Es tu turno! Selecciona un intervalo en tu línea del tiempo y confirma."
-                      : `Turno de ${activePlayer.name} — esperando su respuesta en tiempo real...`}
+                      ? "¡Es tu turno! Toca un espacio en tu línea del tiempo y confirma."
+                      : `Turno de ${activePlayer.name} — esperando su respuesta...`}
                   </span>
-                  <span className="font-mono-num text-[10px] opacity-80">
+                  <span className="shrink-0 font-mono-num text-[11px] opacity-90">
                     Sala {match.roomCode}
                   </span>
                 </div>
@@ -693,27 +693,33 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
                 }}
               />
 
-              {/* Confirm Answer Footer */}
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-white/[0.08] pt-4">
+              {/* Confirm Answer Footer (sticky at bottom on mobile once an interval is chosen) */}
+              <div
+                className={
+                  canControlActiveTurn && selectedInterval
+                    ? "fixed bottom-0 inset-x-0 z-40 flex flex-col gap-2.5 border-t border-[#1ED760]/40 bg-[#0b0f14]/95 px-4 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] backdrop-blur-md shadow-2xl sm:static sm:flex-row sm:items-center sm:justify-between sm:border-t sm:border-white/[0.08] sm:bg-transparent sm:p-0 sm:pt-4 sm:shadow-none"
+                    : "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-white/[0.08] pt-4"
+                }
+              >
                 <div className="flex items-center gap-2.5 text-sm">
                   <Disc3
-                    className={`h-5 w-5 ${
+                    className={`h-5 w-5 shrink-0 ${
                       selectedInterval ? "text-[#1ED760]" : "text-[#687587]"
                     }`}
                   />
                   {!canControlActiveTurn ? (
-                    <span className="text-[#8e9bad]">
+                    <span className="text-[#c7d1de]">
                       Solo <strong className="text-white">{activePlayer.name}</strong> puede
                       confirmar este turno desde su dispositivo.
                     </span>
                   ) : selectedInterval ? (
-                    <span className="text-[#c7d1de]">
+                    <span className="text-[#d2dbe6]">
                       Posición elegida:{" "}
                       <strong className="text-white">{selectedInterval.label}</strong>
                     </span>
                   ) : (
-                    <span className="text-[#8e9bad]">
-                      Toca un intervalo punteado en tu línea del tiempo para ubicar la canción.
+                    <span className="text-[#9aa6b6]">
+                      Toca un espacio verde punteado en tu línea del tiempo para ubicar la canción.
                     </span>
                   )}
                 </div>
@@ -723,17 +729,21 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
                   id="confirm-placement-btn"
                   disabled={!selectedInterval || actionBusy || !canControlActiveTurn}
                   onClick={handleConfirmPlacement}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1ED760] px-7 py-3.5 text-sm font-bold text-[#07160C] shadow-lg shadow-[#1ED760]/20 transition-all hover:bg-[#2ee870] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-[#687587] disabled:shadow-none cursor-pointer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1ED760] px-7 py-4 text-base font-extrabold text-[#07160C] shadow-lg shadow-[#1ED760]/25 transition-all hover:bg-[#2ee870] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-[#687587] disabled:shadow-none cursor-pointer sm:w-auto sm:py-3.5 sm:text-sm sm:font-bold"
                 >
                   {actionBusy ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-5 w-5 animate-spin sm:h-4 sm:w-4" />
                       <span>Validando año...</span>
                     </>
                   ) : (
                     <>
-                      <Check className="h-4 w-4 stroke-[2.8]" />
-                      <span>Confirmar respuesta</span>
+                      <Check className="h-5 w-5 stroke-[2.8] sm:h-4 sm:w-4" />
+                      <span>
+                        {selectedInterval
+                          ? `Confirmar: ${selectedInterval.label}`
+                          : "Confirmar respuesta"}
+                      </span>
                     </>
                   )}
                 </button>

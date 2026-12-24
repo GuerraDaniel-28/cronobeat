@@ -82,19 +82,22 @@ export function TimelineBoard({
 
   return (
     <div className="relative">
-      {/* Scroll Controls for Long Timelines */}
-      {columns.length >= 3 && (
-        <div className="mb-2 flex items-center justify-between text-xs text-[#8e9bad]">
-          <span className="font-mono-num">
+      {/* Scroll Controls & Mobile Swipe Hint for Long Timelines */}
+      {columns.length >= 2 && (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#c7d1de]">
+          <span className="font-mono-num font-semibold">
             {columns.length} {columns.length === 1 ? "año en línea" : "años en línea"} ·{" "}
-            {intervals.length} intervalos disponibles
+            {intervals.length} espacios
           </span>
-          <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-semibold text-[#d2dbe6] sm:hidden">
+            ← Desliza para ver todos →
+          </span>
+          <div className="hidden items-center gap-1.5 sm:flex">
             <button
               type="button"
               onClick={() => scrollByAmount(-320)}
               aria-label="Desplazar línea del tiempo a la izquierda"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#c7d1de] hover:bg-white/[0.1] hover:text-white cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.14] cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -102,7 +105,7 @@ export function TimelineBoard({
               type="button"
               onClick={() => scrollByAmount(320)}
               aria-label="Desplazar línea del tiempo a la derecha"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#c7d1de] hover:bg-white/[0.1] hover:text-white cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.14] cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -114,7 +117,7 @@ export function TimelineBoard({
       <div
         ref={scrollRef}
         id="timeline-scroll-container"
-        className="timeline-scroll relative flex items-stretch gap-2 overflow-x-auto pb-4 pt-2 px-1"
+        className="timeline-scroll relative flex items-stretch gap-2.5 overflow-x-auto pb-4 pt-2 px-1"
       >
         {intervals.map((interval, idx) => {
           const isSelected = selectedIntervalIndex === interval.index;
@@ -123,7 +126,7 @@ export function TimelineBoard({
           const col = columns[idx];
 
           return (
-            <div key={interval.index} className="flex items-center gap-2 shrink-0">
+            <div key={interval.index} className="flex items-center gap-2.5 shrink-0">
               {/* Selectable or Diagnostic Interval Drop Zone */}
               {(interactive || isMarkedCorrect || isMarkedWrong) && (
                 <button
@@ -132,51 +135,59 @@ export function TimelineBoard({
                   disabled={!interactive}
                   onClick={() => interactive && onSelectInterval?.(interval)}
                   className={`group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed transition-all ${
-                    compact ? "min-w-[104px] px-2.5 py-3" : "min-w-[126px] sm:min-w-[144px] min-h-[214px] px-3 py-4"
+                    compact ? "min-w-[110px] px-2.5 py-3" : "min-w-[138px] sm:min-w-[152px] min-h-[218px] px-3.5 py-4"
                   } ${
-                    interactive ? "cursor-pointer" : "cursor-default"
+                    interactive ? "cursor-pointer active:scale-[0.97]" : "cursor-default"
                   } ${
                     isSelected
-                      ? "border-[#1ED760] bg-[#1ED760]/15 text-white scale-[1.03] shadow-lg shadow-[#1ED760]/20"
+                      ? "border-[#1ED760] bg-[#1ED760]/22 text-white scale-[1.03] shadow-xl shadow-[#1ED760]/25 ring-2 ring-[#1ED760]/40"
                       : isMarkedCorrect
-                        ? "border-[#1ED760] bg-[#1ED760]/18 text-[#1ED760]"
+                        ? "border-[#1ED760] bg-[#1ED760]/20 text-[#1ED760]"
                         : isMarkedWrong
-                          ? "border-[#FF525E] bg-[#FF525E]/15 text-[#FF525E]"
-                          : "border-white/15 bg-white/[0.025] text-[#9aa6b6] hover:border-[#1ED760]/70 hover:bg-[#1ED760]/8 hover:text-white"
+                          ? "border-[#FF525E] bg-[#FF525E]/18 text-[#FF525E]"
+                          : "border-[#1ED760]/45 bg-[#1ED760]/[0.07] text-white hover:border-[#1ED760] hover:bg-[#1ED760]/15"
                   }`}
                 >
                   <div
-                    className={`mb-2.5 flex h-10 w-10 items-center justify-center rounded-full transition-transform ${
+                    className={`mb-2.5 flex h-11 w-11 items-center justify-center rounded-full transition-transform ${
                       isSelected
-                        ? "bg-[#1ED760] text-[#07160C] scale-110"
+                        ? "bg-[#1ED760] text-[#07160C] scale-110 shadow-md"
                         : isMarkedCorrect
                           ? "bg-[#1ED760] text-[#07160C]"
                           : isMarkedWrong
                             ? "bg-[#FF525E] text-white"
-                            : "bg-white/[0.06] text-[#c7d1de] group-hover:bg-[#1ED760]/25 group-hover:text-[#1ED760]"
+                            : "bg-[#1ED760]/20 text-[#1ED760] group-hover:bg-[#1ED760] group-hover:text-[#07160C]"
                     }`}
                   >
                     {isSelected ? (
                       <Disc3 className="h-5 w-5 animate-spin" />
                     ) : (
-                      <Plus className="h-5 w-5" />
+                      <Plus className="h-6 w-6" strokeWidth={2.5} />
                     )}
                   </div>
 
-                  <span className="text-center text-xs font-bold leading-snug">
+                  <span className="text-center text-sm font-extrabold leading-snug">
                     {interval.label}
                   </span>
 
-                  <span className="mt-1.5 font-mono-num text-[10px] font-semibold opacity-75">
+                  <span
+                    className={`mt-2 rounded-full px-2.5 py-0.5 font-mono-num text-[10px] font-bold uppercase tracking-wide ${
+                      isSelected
+                        ? "bg-[#1ED760] text-[#07160C]"
+                        : isMarkedCorrect
+                          ? "bg-[#1ED760]/25 text-[#1ED760]"
+                          : isMarkedWrong
+                            ? "bg-[#FF525E]/25 text-[#ff9ca3]"
+                            : "bg-white/10 text-[#d2dbe6]"
+                    }`}
+                  >
                     {isSelected
-                      ? "SELECCIONADO"
+                      ? "✓ ELEGIDO"
                       : isMarkedCorrect
                         ? "POSICIÓN REAL"
                         : isMarkedWrong
                           ? "TU ELECCIÓN"
-                          : interval.spanWidth !== null
-                            ? `${interval.spanWidth} ${interval.spanWidth === 1 ? "año" : "años"}`
-                            : interval.shortLabel}
+                          : "TOCAR AQUÍ"}
                   </span>
                 </button>
               )}

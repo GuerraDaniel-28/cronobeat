@@ -463,7 +463,7 @@ export function BlindMusicPlayer({
         </div>
 
         {/* Transport Controls */}
-        <div className="flex flex-1 flex-wrap items-center justify-start gap-2.5 sm:justify-end">
+        <div className="flex w-full flex-1 flex-wrap items-center justify-start gap-2.5 sm:w-auto sm:justify-end">
           <button
             type="button"
             id="player-play-toggle-btn"
@@ -473,16 +473,16 @@ export function BlindMusicPlayer({
               (activeEngine === "youtube_iframe" && !ytReady) ||
               (hasFinishedClip && !canReplayNow)
             }
-            className="inline-flex items-center gap-2 rounded-full bg-[#1ED760] px-5 py-2.5 text-sm font-bold text-[#07160C] shadow-md shadow-[#1ED760]/15 transition-all hover:bg-[#2ee870] active:scale-[0.98] disabled:opacity-45 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[#1ED760] px-6 py-3.5 text-base font-extrabold text-[#07160C] shadow-lg shadow-[#1ED760]/20 transition-all hover:bg-[#2ee870] active:scale-[0.98] disabled:opacity-45 cursor-pointer sm:w-auto sm:px-5 sm:py-2.5 sm:text-sm sm:font-bold"
           >
             {isPlaying ? (
               <>
-                <Pause className="h-4 w-4 fill-current" />
+                <Pause className="h-5 w-5 fill-current sm:h-4 sm:w-4" />
                 <span>Pausar</span>
               </>
             ) : (
               <>
-                <Play className="h-4 w-4 fill-current" />
+                <Play className="h-5 w-5 fill-current sm:h-4 sm:w-4" />
                 <span>{hasFinishedClip ? "Escuchar otra vez" : "Reproducir"}</span>
               </>
             )}
@@ -499,9 +499,9 @@ export function BlindMusicPlayer({
                   ? `Repeticiones restantes: ${Math.max(0, maxReplaysPerTurn - replaysUsed)}`
                   : "Repetir fragmento desde el inicio"
               }
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-white/[0.1] disabled:opacity-40 cursor-pointer"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-white/[0.14] disabled:opacity-40 cursor-pointer sm:flex-none sm:py-2.5 sm:text-xs"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span>
                 Repetir
                 {maxReplaysPerTurn > 0
@@ -512,12 +512,12 @@ export function BlindMusicPlayer({
           )}
 
           {/* Volume Control */}
-          <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0e1217] px-3 py-1.5">
+          <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0e1217] px-3.5 py-2.5 sm:py-1.5 sm:px-3">
             <button
               type="button"
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? "Activar sonido" : "Silenciar"}
-              className="text-[#9aa6b6] hover:text-white cursor-pointer"
+              className="text-[#c7d1de] hover:text-white cursor-pointer"
             >
               {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
@@ -531,7 +531,7 @@ export function BlindMusicPlayer({
                 setVolume(Number(e.target.value));
               }}
               aria-label="Volumen"
-              className="w-16 accent-[#1ED760]"
+              className="w-20 accent-[#1ED760] sm:w-16"
             />
           </div>
         </div>
@@ -539,14 +539,14 @@ export function BlindMusicPlayer({
 
       {/* Progress Bar & Engine Switcher */}
       <div className="space-y-2">
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.12]">
           <div
             className="h-full rounded-full bg-[#1ED760] transition-all duration-200"
             style={{ width: `${progressPct}%` }}
           />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#8e9bad]">
-          <span className="font-mono-num">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#d2dbe6] sm:text-[11px] sm:text-[#8e9bad]">
+          <span className="font-mono-num font-semibold">
             {Math.floor(elapsedSec)}s / {Math.round(effectiveLimit)}s
             {hasFinishedClip ? " · Fragmento completado" : ""}
           </span>
