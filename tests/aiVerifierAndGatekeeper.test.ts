@@ -399,4 +399,91 @@ describe("AI Song Year & Playability Verifier + Progressive Turn Gatekeeper", ()
     expect(match.discardedSongIds).toEqual(["c1_karaoke", "c2_unknown", "c4_broken"]);
     expect(match.songsHeardCount).toBe(2);
   });
+
+  it("verifies covers by another artist using THAT artist's first year and maps remasters/revisited to the same artist's first version", async () => {
+    const coverMockFetch = makeMockFetch({
+      knownTracks: {
+        hurt: {
+          year: 2002,
+          artist: "Johnny Cash",
+          title: "Hurt",
+          album: "American IV: The Man Comes Around",
+          qid: "Q1155551",
+        },
+        "bohemian rhapsody": {
+          year: 1975,
+          artist: "Queen",
+          title: "Bohemian Rhapsody",
+          album: "A Night at the Opera",
+          qid: "Q187745",
+        },
+      },
+      geminiResponse: {
+        isAuthenticSong: true,
+        verdict: "verified",
+        originalYear: 2002,
+        canonicalTitle: "Hurt",
+        canonicalArtist: "Johnny Cash",
+        originalAlbum: "American IV: The Man Comes Around",
+        confidence: 0.98,
+        reasoningEs:
+          "Cover interpretado por Johnny Cash; su primera versión oficial fue lanzada en 2002 (no 1994 de Nine Inch Nails).",
+      },
+    });
+
+    const coverOutcome = await aiSongVerifier.verifyRawTrack(
+      {
+        rawTitle: "Johnny Cash - Hurt (Cover)",
+        channelTitle: "Johnny Cash",
+        youtubeVideoId: "8AHCfZTRGiI",
+        thumbnailUrl: "https://i.ytimg.com/vi/8AHCfZTRGiI/hqdefault.jpg",
+        isEmbeddable: true,
+      },
+      {
+        geminiApiKey: "proxy-swapped-stand-in-token",
+        fetchImpl: coverMockFetch,
+      }
+    );
+
+    expect(coverOutcome.status).toBe("verified");
+    if (coverOutcome.status === "verified") {
+      expect(coverOutcome.song.artist).toBe("Johnny Cash");
+      expect(coverOutcome.song.title).toBe("Hurt");
+      expect(coverOutcome.song.originalYear).toBe(2002);
+    }
+
+    const revisitedMockFetch = makeMockFetch({
+      geminiResponse: {
+        isAuthenticSong: true,
+        verdict: "verified",
+        originalYear: 1975,
+        canonicalTitle: "Bohemian Rhapsody",
+        canonicalArtist: "Queen",
+        originalAlbum: "A Night at the Opera",
+        confidence: 0.99,
+        reasoningEs:
+          "Versión revisitada/remasterizada del mismo artista (Queen); se usa el año de su primera versión original (1975).",
+      },
+    });
+
+    const revisitedOutcome = await aiSongVerifier.verifyRawTrack(
+      {
+        rawTitle: "Queen - Bohemian Rhapsody (2011 Remaster) [Revisited]",
+        channelTitle: "Queen Official",
+        youtubeVideoId: "fJ9rUzIMcZQ",
+        thumbnailUrl: "https://i.ytimg.com/vi/fJ9rUzIMcZQ/hqdefault.jpg",
+        isEmbeddable: true,
+      },
+      {
+        geminiApiKey: "proxy-swapped-stand-in-token",
+        fetchImpl: revisitedMockFetch,
+      }
+    );
+
+    expect(revisitedOutcome.status).toBe("verified");
+    if (revisitedOutcome.status === "verified") {
+      expect(revisitedOutcome.song.title).toBe("Bohemian Rhapsody");
+      expect(revisitedOutcome.song.originalYear).toBe(1975);
+    }
+  });
 });

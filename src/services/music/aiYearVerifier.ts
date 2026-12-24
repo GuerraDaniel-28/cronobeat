@@ -23,16 +23,16 @@ const GEMINI_MODELS = [
 ] as const;
 
 const NON_ORIGINAL_OR_NON_SONG_RE =
-  /\b(karaoke|tribute|tributo|cover\b|piano\s*cover|guitar\s*cover|acoustic\s*cover|instrumental|lullaby|8-bit|ringtone|made\s*famous|originally\s*performed|kidz\s*bop|glee\s*cast|workout\s*remix|battle\s*royale\s*mix|club\s*mix|dance\s*mix|extended\s*mix|sped\s*up|slowed|reverb|nightcore|8d\s*audio|mashup|megamix|full\s*album|album\s*completo|álbum\s*completo|1\s*hour|hour\s*loop|podcast|entrevista|interview|parody|parodia|live\s*at|live\s*in|en\s*vivo|mtv\s*unplugged|unplugged)\b/i;
+  /\b(karaoke|instrumental|lullaby|8-bit|ringtone|made\s*famous|originally\s*performed|kidz\s*bop|sped\s*up|slowed|reverb|nightcore|8d\s*audio|mashup|megamix|full\s*album|album\s*completo|álbum\s*completo|1\s*hour|hour\s*loop|podcast|entrevista|interview|parody|parodia)\b/i;
 
 const VARIATION_TITLE_TAG_RE =
-  /\((?:[^)]*\b(?:live|en\s*vivo|acoustic|acústico|unplugged|remix|karaoke|cover|tribute|demo|instrumental|sped\s*up|slowed)\b[^)]*)\)/i;
+  /\((?:[^)]*\b(?:karaoke|instrumental|sped\s*up|slowed|8-bit|ringtone|lullaby|nightcore)\b[^)]*)\)/i;
 
 const COMPILATION_ALBUM_RE =
   /\b(greatest\s*hits|best\s*of|anthology|essential|collection|hits\s*of|now\s*that'?s|live\s*at|live\s*in|unplugged|remaster(?:ed)?\s*box|karaoke|soundtrack|motion\s*picture|deadpool|hits\s*\d{4}|lo\s*mejor\s*de|grandes\s*éxitos|grandes\s*exitos)\b/i;
 
 const REMASTER_CLEAN_RE =
-  /\s*(?:\(|\[)(?:\d{4}\s*)?remaster(?:ed|izado)?(?:\s*\d{4})?(?:\)|\])\s*/gi;
+  /\s*(?:\(|\[)(?:(?:\d{4}\s*)?remaster(?:ed|izado)?(?:\s*\d{4})?|revisited|revisitad[ao]|taylor'?s\s*version|deluxe(?:\s*edition)?|\d+(?:th|st|nd|rd)?\s*anniversary(?:\s*edition)?|acoustic|ac[úu]stico|unplugged|en\s*vivo|live(?:\s+at[^)\]]*)?|re-?recorded|regrabada?)(?:\)|\])\s*/gi;
 
 export interface WikidataCandidate {
   qid: string;
@@ -661,10 +661,11 @@ Analiza la siguiente pista candidata y las evidencias recopiladas de bases music
   }
 
 REGLAS ESTRICTAS DE AUDITORÍA:
-1. Si la pista NO es una canción original individual (por ejemplo: cover de otro artista/fan, karaoke, tributo, mashup, popurrí, álbum completo, podcast, entrevista, versión en vivo de concierto con año distinto al original, o audio no musical), marca "isAuthenticSong": false y "verdict": "rejected".
-2. Determina el AÑO ORIGINAL DE LANZAMIENTO de la grabación/sencillo o álbum de estudio original donde debutó públicamente esta canción por este artista (NUNCA el año de subida del videoclip a YouTube, ni el año de una remasterización, reedición Deluxe o recopilatorio Greatest Hits).
-3. Si no tienes certeza alta (>= 0.80) sobre qué canción es o cuál fue su año real de lanzamiento original, marca "verdict": "rejected" y "originalYear": null.
-4. Responde ÚNICAMENTE con un objeto JSON válido con exactamente estas claves:
+1. Rechaza ÚNICAMENTE pistas que NO sean una canción cantada real (karaoke, instrumental, nightcore, slowed/reverb, 8D audio, mashup, popurrí, álbum completo, podcast, entrevista, parodia o audio no musical): marca "isAuthenticSong": false y "verdict": "rejected".
+2. REMASTERS, REEDICIONES, VERSIONES REVISITADAS, ACÚSTICAS, EN VIVO O REGRABACIONES DEL MISMO CANTANTE/BANDA (ej. "Remastered", "Revisited", "Taylor's Version", "Acoustic", "Live"): SÍ son válidas ("verdict": "verified"), y "originalYear" DEBE ser el año de la PRIMERA versión original lanzada por ESE MISMO CANTANTE/BANDA, nunca el año del remaster, reedición, versión revisitada o regrabación posterior.
+3. COVERS GRABADOS POR OTRO CANTANTE/BANDA distinto al artista original (ej. Johnny Cash cantando "Hurt" de Nine Inch Nails, o Luis Miguel cantando un bolero clásico): SÍ se permiten ("verdict": "verified"), y "originalYear" DEBE ser el año de la PRIMERA versión lanzada por ESE CANTANTE (el intérprete del cover), NO el año del artista original.
+4. Si no tienes certeza alta (>= 0.80) sobre qué canción es o cuál fue el año real de la primera versión de ese cantante, marca "verdict": "rejected" y "originalYear": null.
+5. Responde ÚNICAMENTE con un objeto JSON válido con exactamente estas claves:
 {
   "isAuthenticSong": boolean,
   "verdict": "verified" | "rejected",

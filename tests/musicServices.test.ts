@@ -79,6 +79,30 @@ describe("Music & YouTube Integration Services (Sections 6 & 7)", () => {
       "SingAlong Channel"
     );
     expect(karaoke.isLikelyCoverOrLive).toBe(true);
+
+    const revisited = parseYouTubeTrackTitle(
+      "Queen - Bohemian Rhapsody (Revisited)",
+      "Queen Official"
+    );
+    expect(revisited.artist).toBe("Queen");
+    expect(revisited.title).toBe("Bohemian Rhapsody");
+    expect(revisited.isLikelyCoverOrLive).toBe(false);
+
+    const taylorsVersion = parseYouTubeTrackTitle(
+      "Taylor Swift - Love Story (Taylor's Version)",
+      "Taylor Swift"
+    );
+    expect(taylorsVersion.artist).toBe("Taylor Swift");
+    expect(taylorsVersion.title).toBe("Love Story");
+    expect(taylorsVersion.isLikelyCoverOrLive).toBe(false);
+
+    const otherArtistCover = parseYouTubeTrackTitle(
+      "Johnny Cash - Hurt (Cover)",
+      "Johnny Cash"
+    );
+    expect(otherArtistCover.artist).toBe("Johnny Cash");
+    expect(otherArtistCover.title).toBe("Hurt");
+    expect(otherArtistCover.isLikelyCoverOrLive).toBe(false);
   });
 
   it("extracts large public YouTube playlists (>20 tracks) via lockupViewModel without an API key", async () => {

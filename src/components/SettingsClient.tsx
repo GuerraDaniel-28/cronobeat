@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Database,
   Info,
-  KeyRound,
   Loader2,
   Play,
   Save,
@@ -301,34 +300,8 @@ export function SettingsClient() {
         </section>
 
         <form onSubmit={handleSave} className="studio-panel rounded-2xl p-6 space-y-6">
-          {/* YouTube Data API v3 Key */}
-          <div className="space-y-2.5">
-            <label
-              htmlFor="settings-yt-key"
-              className="flex items-center gap-2 text-sm font-bold text-white"
-            >
-              <KeyRound className="h-4 w-4 text-[#F5A623]" />
-              <span>Clave oficial YouTube Data API v3 (opcional)</span>
-            </label>
-            <input
-              id="settings-yt-key"
-              type="password"
-              value={settings.youtubeApiKey}
-              onChange={(e) =>
-                setSettings((prev) => ({ ...prev, youtubeApiKey: e.target.value }))
-              }
-              placeholder="AIzaSy..."
-              className="w-full rounded-xl border border-white/12 bg-[#0e1217] px-4 py-3 font-mono-num text-sm text-white placeholder-[#5a6678] focus:border-[#1ED760] focus:outline-none"
-            />
-            <p className="text-xs leading-relaxed text-[#8e9bad]">
-              {serverInfo.hasServerKey
-                ? "El servidor ya tiene configurada una variable YOUTUBE_API_KEY activa."
-                : "Sin API Key, CronoBeat ya importa automáticamente playlists públicas grandes (hasta 100 canciones) desde YouTube Music, además de enlaces individuales y las playlists verificadas integradas. Añadir una clave gratuita de Google Cloud (YouTube Data API v3) es opcional para importar más de 100 canciones o metadatos extendidos."}
-            </p>
-          </div>
-
           {/* Default Audio / Playback Settings */}
-          <div className="grid gap-5 sm:grid-cols-2 border-t border-white/[0.08] pt-5">
+          <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
               <label
                 htmlFor="settings-playback-mode"

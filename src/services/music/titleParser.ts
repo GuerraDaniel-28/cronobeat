@@ -1,15 +1,15 @@
 import type { ParsedTrackQuery } from "./types";
 
 const NOISE_PATTERNS: RegExp[] = [
-  /\((?:official|video|music\s*video|lyric\s*video|lyrics?|audio|official\s*audio|official\s*music\s*video|official\s*video|official\s*lyric\s*video|visualizer|hd|hq|4k|8k|remaster(?:ed)?(?:\s*\d{4})?|\d{4}\s*remaster(?:ed)?|explicit|clean|album\s*version|single\s*version|radio\s*edit|radio\s*mix|original\s*mix|mv|m\/v|full\s*song|with\s*lyrics|sub\s*español|en\s*vivo)[^)]*\)/gi,
-  /\[(?:official|video|music\s*video|lyric\s*video|lyrics?|audio|official\s*audio|official\s*music\s*video|official\s*video|visualizer|hd|hq|4k|remaster(?:ed)?(?:\s*\d{4})?|\d{4}\s*remaster(?:ed)?|explicit|mv|m\/v|lyrics?)[^\]]*\]/gi,
+  /\((?:official|video|music\s*video|lyric\s*video|lyrics?|audio|official\s*audio|official\s*music\s*video|official\s*video|official\s*lyric\s*video|visualizer|hd|hq|4k|8k|remaster(?:ed|izado)?(?:\s*\d{4})?|\d{4}\s*remaster(?:ed|izado)?|revisited|revisitad[ao]|taylor'?s\s*version|deluxe(?:\s*edition)?|\d+(?:th|st|nd|rd)?\s*anniversary(?:\s*edition)?|acoustic|ac[úu]stico|unplugged|live(?:\s+at[^)]*)?|en\s*vivo|re-?recorded|regrabada?|cover(?:\s*version)?|explicit|clean|album\s*version|single\s*version|radio\s*edit|radio\s*mix|original\s*mix|mv|m\/v|full\s*song|with\s*lyrics|sub\s*español)[^)]*\)/gi,
+  /\[(?:official|video|music\s*video|lyric\s*video|lyrics?|audio|official\s*audio|official\s*music\s*video|official\s*video|visualizer|hd|hq|4k|remaster(?:ed|izado)?(?:\s*\d{4})?|\d{4}\s*remaster(?:ed|izado)?|revisited|revisitad[ao]|taylor'?s\s*version|deluxe(?:\s*edition)?|\d+(?:th|st|nd|rd)?\s*anniversary(?:\s*edition)?|acoustic|ac[úu]stico|unplugged|live(?:\s+at[^\]]*)?|en\s*vivo|re-?recorded|regrabada?|cover(?:\s*version)?|explicit|mv|m\/v|lyrics?)[^\]]*\]/gi,
   /\s*\|\s*(?:official|lyrics?|music\s*video|audio|hd|4k|vevo).*$/gi,
-  /\s*[-–—]\s*(?:official\s*(?:music\s*)?video|official\s*audio|lyric\s*video|lyrics?|remastered(?:\s*\d{4})?)$/gi,
+  /\s*[-–—]\s*(?:official\s*(?:music\s*)?video|official\s*audio|lyric\s*video|lyrics?|remastered(?:\s*\d{4})?|revisited|revisitad[ao]|taylor'?s\s*version|acoustic|ac[úu]stico|en\s*vivo)$/gi,
   /\s+\b(?:official\s*(?:music\s*)?video|official\s*audio|lyric\s*video|4k\s*remaster)\b/gi,
 ];
 
 const NON_ORIGINAL_RE =
-  /\b(karaoke|instrumental|tribute|cover\s*by|piano\s*cover|guitar\s*cover|nightcore|slowed|reverb|8d\s*audio|mashup|megamix|hour\s*loop|1\s*hour|sped\s*up|acoustic\s*cover|parody|parodia)\b/i;
+  /\b(karaoke|instrumental|nightcore|slowed|reverb|8d\s*audio|mashup|megamix|hour\s*loop|1\s*hour|sped\s*up|parody|parodia|ringtone|lullaby|8-bit|podcast|interview|entrevista|full\s*album|album\s*completo|álbum\s*completo)\b/i;
 
 const FEAT_RE = /\s*(?:\(|\[)?\b(?:feat\.?|ft\.?|featuring|with|con|x)\b[^)\]]*(?:\)|\])?/gi;
 

@@ -75,7 +75,7 @@ async function resolveRadioCompanionFromITunes(
     };
 
     const nonOrigRe =
-      /\b(live|en\s*vivo|karaoke|cover|tribute|remix|acoustic|unplugged|instrumental)\b/i;
+      /\b(karaoke|instrumental|nightcore|slowed|reverb|sped\s*up|parody|parodia)\b/i;
 
     const hit = (json.results ?? []).find(
       (item) =>
@@ -153,7 +153,11 @@ async function fetchFallbackITunesCompanions(
 
       for (const hit of json.results ?? []) {
         if (!hit.trackId || !hit.trackName || !hit.artistName || !hit.previewUrl) continue;
-        if (/\b(live|en\s*vivo|karaoke|cover|tribute|remix)\b/i.test(hit.trackName)) {
+        if (
+          /\b(karaoke|instrumental|nightcore|slowed|reverb|sped\s*up|parody|parodia)\b/i.test(
+            hit.trackName
+          )
+        ) {
           continue;
         }
         const yr = Number((hit.releaseDate ?? "").slice(0, 4)) || 2000;
