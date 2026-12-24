@@ -165,7 +165,7 @@ export function OnlineHubClient() {
         body: JSON.stringify({
           url: trimmed,
           apiKey: settings.youtubeApiKey || undefined,
-          maxTracks: 80,
+          maxTracks: 150,
         }),
       });
       const data = (await res.json()) as {

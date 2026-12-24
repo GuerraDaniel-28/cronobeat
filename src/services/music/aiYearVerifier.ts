@@ -23,10 +23,10 @@ const GEMINI_MODELS = [
 ] as const;
 
 const NON_ORIGINAL_OR_NON_SONG_RE =
-  /\b(karaoke|instrumental|lullaby|8-bit|ringtone|made\s*famous|originally\s*performed|kidz\s*bop|sped\s*up|slowed|reverb|nightcore|8d\s*audio|mashup|megamix|full\s*album|album\s*completo|álbum\s*completo|1\s*hour|hour\s*loop|podcast|entrevista|interview|parody|parodia)\b/i;
+  /\b(karaoke|instrumental|8-bit|ringtone|sped\s*up|slowed|reverb|nightcore|8d\s*audio|mashup|megamix|full\s*album|album\s*completo|álbum\s*completo|1\s*hour|hour\s*loop|podcast|entrevista|interview|parody|parodia)\b/i;
 
 const VARIATION_TITLE_TAG_RE =
-  /\((?:[^)]*\b(?:karaoke|instrumental|sped\s*up|slowed|8-bit|ringtone|lullaby|nightcore)\b[^)]*)\)/i;
+  /\((?:[^)]*\b(?:karaoke|instrumental|sped\s*up|slowed|8-bit|ringtone|nightcore)\b[^)]*)\)/i;
 
 const COMPILATION_ALBUM_RE =
   /\b(greatest\s*hits|best\s*of|anthology|essential|collection|hits\s*of|now\s*that'?s|live\s*at|live\s*in|unplugged|remaster(?:ed)?\s*box|karaoke|soundtrack|motion\s*picture|deadpool|hits\s*\d{4}|lo\s*mejor\s*de|grandes\s*éxitos|grandes\s*exitos)\b/i;
@@ -663,7 +663,7 @@ Analiza la siguiente pista candidata y las evidencias recopiladas de bases music
 REGLAS ESTRICTAS DE AUDITORÍA:
 1. Rechaza ÚNICAMENTE pistas que NO sean una canción cantada real (karaoke, instrumental, nightcore, slowed/reverb, 8D audio, mashup, popurrí, álbum completo, podcast, entrevista, parodia o audio no musical): marca "isAuthenticSong": false y "verdict": "rejected".
 2. REMASTERS, REEDICIONES, VERSIONES REVISITADAS, ACÚSTICAS, EN VIVO O REGRABACIONES DEL MISMO CANTANTE/BANDA (ej. "Remastered", "Revisited", "Taylor's Version", "Acoustic", "Live"): SÍ son válidas ("verdict": "verified"), y "originalYear" DEBE ser el año de la PRIMERA versión original lanzada por ESE MISMO CANTANTE/BANDA, nunca el año del remaster, reedición, versión revisitada o regrabación posterior.
-3. COVERS GRABADOS POR OTRO CANTANTE/BANDA distinto al artista original (ej. Johnny Cash cantando "Hurt" de Nine Inch Nails, o Luis Miguel cantando un bolero clásico): SÍ se permiten ("verdict": "verified"), y "originalYear" DEBE ser el año de la PRIMERA versión lanzada por ESE CANTANTE (el intérprete del cover), NO el año del artista original.
+3. COVERS O CANCIONES NO ORIGINALES GRABADAS POR OTRO CANTANTE/BANDA (incluido cualquier cover independiente, tributo o nueva interpretación de otro artista, ej. Johnny Cash cantando "Hurt" de Nine Inch Nails, o un artista cantando un clásico): SÍ se añaden ("verdict": "verified"), y "originalYear" DEBE ser el año de la PRIMERA vez que ESE CANTANTE lanzó ESE cover — nunca el año del artista original.
 4. Si no tienes certeza alta (>= 0.80) sobre qué canción es o cuál fue el año real de la primera versión de ese cantante, marca "verdict": "rejected" y "originalYear": null.
 5. Responde ÚNICAMENTE con un objeto JSON válido con exactamente estas claves:
 {

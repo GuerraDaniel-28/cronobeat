@@ -229,7 +229,7 @@ export function SetupClient() {
         body: JSON.stringify({
           url: playlistUrl.trim(),
           apiKey: settings.youtubeApiKey || undefined,
-          maxTracks: 40,
+          maxTracks: 150,
         }),
       });
       const data = (await res.json()) as {

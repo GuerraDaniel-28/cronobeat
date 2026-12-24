@@ -9,7 +9,7 @@ const NOISE_PATTERNS: RegExp[] = [
 ];
 
 const NON_ORIGINAL_RE =
-  /\b(karaoke|instrumental|nightcore|slowed|reverb|8d\s*audio|mashup|megamix|hour\s*loop|1\s*hour|sped\s*up|parody|parodia|ringtone|lullaby|8-bit|podcast|interview|entrevista|full\s*album|album\s*completo|álbum\s*completo)\b/i;
+  /\b(karaoke|instrumental|nightcore|slowed|reverb|8d\s*audio|mashup|megamix|hour\s*loop|1\s*hour|sped\s*up|parody|parodia|ringtone|baby\s+lullaby|lullaby\s+version|8-bit|podcast|interview|entrevista|full\s*album|album\s*completo|álbum\s*completo)\b/i;
 
 const FEAT_RE = /\s*(?:\(|\[)?\b(?:feat\.?|ft\.?|featuring|with|con|x)\b[^)\]]*(?:\)|\])?/gi;
 

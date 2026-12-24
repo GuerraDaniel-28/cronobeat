@@ -103,6 +103,11 @@ describe("Music & YouTube Integration Services (Sections 6 & 7)", () => {
     expect(otherArtistCover.artist).toBe("Johnny Cash");
     expect(otherArtistCover.title).toBe("Hurt");
     expect(otherArtistCover.isLikelyCoverOrLive).toBe(false);
+
+    const noLullaby = parseYouTubeTrackTitle("No Lullaby", "SIAMES - Topic");
+    expect(noLullaby.artist).toBe("SIAMES");
+    expect(noLullaby.title).toBe("No Lullaby");
+    expect(noLullaby.isLikelyCoverOrLive).toBe(false);
   });
 
   it("extracts large public YouTube playlists (>20 tracks) via lockupViewModel without an API key", async () => {
@@ -153,7 +158,7 @@ describe("Music & YouTube Integration Services (Sections 6 & 7)", () => {
     try {
       const result = await youtubeCatalogProvider.fetchPlaylist(
         "https://music.youtube.com/playlist?list=PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj",
-        { maxTracks: 80 }
+        { maxTracks: 80, disableDefaultApiKey: true }
       );
       expect(result.title).toBe("Mega Playlist Pública Test");
       expect(result.tracks).toHaveLength(28);

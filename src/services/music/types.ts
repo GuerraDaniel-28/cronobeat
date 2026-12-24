@@ -49,7 +49,7 @@ export interface IMusicCatalogProvider {
   extractPlaylistId(input: string): string | null;
   fetchPlaylist(
     urlOrId: string,
-    options?: { apiKey?: string; maxTracks?: number }
+    options?: { apiKey?: string; maxTracks?: number; disableDefaultApiKey?: boolean }
   ): Promise<RawPlaylistResult>;
 }
 
