@@ -283,13 +283,17 @@ export class YouTubeMusicCatalogProvider implements IMusicCatalogProvider {
     const apiKey = options?.apiKey?.trim() || process.env.YOUTUBE_API_KEY?.trim() || "";
     const maxTracks = Math.min(Math.max(options?.maxTracks ?? 60, 5), 150);
 
-    // 1. Static playlist link (?list=PL..., OLAK5uy_..., etc.)
+    // 1. Static playlist link (?list=PL..., OLAK5uy_..., RDCLAK5uy_..., etc.)
     if (playlistId && !this.isDynamicRadioOrPersonalList(playlistId)) {
       try {
         if (apiKey) {
           return await this.fetchViaOfficialDataApi(playlistId, apiKey, maxTracks, urlOrId);
         }
-        return await this.fetchViaOfficialPublicRss(playlistId, maxTracks, urlOrId);
+        try {
+          return await this.fetchViaPublicPlaylistPage(playlistId, maxTracks, urlOrId);
+        } catch {
+          return await this.fetchViaOfficialPublicRss(playlistId, maxTracks, urlOrId);
+        }
       } catch (playlistErr) {
         // If URL also contained a ?v=... song ID (e.g. watch?v=...&list=...), fall back to song/radio import!
         if (videoIds.length === 0) {
@@ -482,6 +486,160 @@ export class YouTubeMusicCatalogProvider implements IMusicCatalogProvider {
     };
   }
 
+  /**
+   * Fetches up to 100 tracks from any public YouTube / YouTube Music playlist page
+   * without requiring a YouTube Data API v3 key (supports both lockupViewModel and
+   * playlistVideoRenderer payloads).
+   */
+  private async fetchViaPublicPlaylistPage(
+    playlistId: string,
+    maxTracks: number,
+    originalUrl: string
+  ): Promise<RawPlaylistResult> {
+    const pageUrl = `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}&hl=en`;
+    const res = await fetch(pageUrl, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9,es;q=0.8",
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!res.ok) {
+      throw new Error(`No se pudo cargar la página pública de la playlist (HTTP ${res.status}).`);
+    }
+
+    const html = await res.text();
+    const marker = "var ytInitialData = ";
+    const markerIdx = html.indexOf(marker);
+    if (markerIdx === -1) {
+      throw new Error("No se encontraron datos públicos de la playlist.");
+    }
+
+    const jsonStart = markerIdx + marker.length;
+    const jsonEnd = html.indexOf(";</script>", jsonStart);
+    if (jsonEnd === -1) {
+      throw new Error("Formato de datos de playlist incompleto.");
+    }
+
+    const data = JSON.parse(html.slice(jsonStart, jsonEnd)) as Record<string, unknown>;
+    const meta = (data.metadata as Record<string, unknown> | undefined)
+      ?.playlistMetadataRenderer as { title?: string; description?: string } | undefined;
+    const playlistTitle = meta?.title?.trim() || "Playlist de YouTube Music";
+    const description = meta?.description?.trim() || "Playlist pública de YouTube Music.";
+
+    const tracks: RawPlaylistTrack[] = [];
+    const seenIds = new Set<string>();
+
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== "object" || tracks.length >= maxTracks) return;
+      if (Array.isArray(node)) {
+        for (const item of node) walk(item);
+        return;
+      }
+
+      const obj = node as Record<string, unknown>;
+
+      // Modern YouTube 2025/2026 playlist item renderer
+      if (obj.lockupViewModel && typeof obj.lockupViewModel === "object") {
+        const lvm = obj.lockupViewModel as {
+          contentId?: string;
+          metadata?: {
+            lockupMetadataViewModel?: {
+              title?: { content?: string };
+              metadata?: {
+                contentMetadataViewModel?: {
+                  metadataRows?: Array<{
+                    metadataParts?: Array<{ text?: { content?: string } }>;
+                  }>;
+                };
+              };
+            };
+          };
+        };
+        const vid = lvm.contentId?.trim();
+        const rawTitle = lvm.metadata?.lockupMetadataViewModel?.title?.content?.trim() || "";
+        const channelTitle =
+          lvm.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel
+            ?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content?.trim() || "";
+
+        if (
+          vid &&
+          /^[A-Za-z0-9_-]{11}$/.test(vid) &&
+          rawTitle &&
+          rawTitle !== "Deleted video" &&
+          rawTitle !== "Private video" &&
+          !seenIds.has(vid)
+        ) {
+          seenIds.add(vid);
+          tracks.push({
+            rawTitle,
+            channelTitle,
+            youtubeVideoId: vid,
+            thumbnailUrl: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+            isEmbeddable: true,
+          });
+          return;
+        }
+      }
+
+      // Classic playlistVideoRenderer fallback
+      if (obj.playlistVideoRenderer && typeof obj.playlistVideoRenderer === "object") {
+        const pvr = obj.playlistVideoRenderer as {
+          videoId?: string;
+          title?: { runs?: Array<{ text?: string }>; simpleText?: string };
+          shortBylineText?: { runs?: Array<{ text?: string }> };
+        };
+        const vid = pvr.videoId?.trim();
+        const rawTitle =
+          pvr.title?.runs?.[0]?.text?.trim() || pvr.title?.simpleText?.trim() || "";
+        const channelTitle = pvr.shortBylineText?.runs?.[0]?.text?.trim() || "";
+        if (
+          vid &&
+          /^[A-Za-z0-9_-]{11}$/.test(vid) &&
+          rawTitle &&
+          rawTitle !== "Deleted video" &&
+          rawTitle !== "Private video" &&
+          !seenIds.has(vid)
+        ) {
+          seenIds.add(vid);
+          tracks.push({
+            rawTitle,
+            channelTitle,
+            youtubeVideoId: vid,
+            thumbnailUrl: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+            isEmbeddable: true,
+          });
+          return;
+        }
+      }
+
+      for (const value of Object.values(obj)) {
+        walk(value);
+      }
+    };
+
+    walk(data);
+
+    if (tracks.length === 0) {
+      throw new Error("No se encontraron pistas públicas en la página de la playlist.");
+    }
+
+    return {
+      externalPlaylistId: playlistId,
+      title: playlistTitle,
+      description,
+      sourceType: "youtube_rss",
+      sourceUrl: originalUrl.startsWith("http")
+        ? originalUrl
+        : `https://music.youtube.com/playlist?list=${playlistId}`,
+      coverUrl: tracks[0]?.thumbnailUrl ?? null,
+      tracks,
+      providerNote: `Importada directamente desde YouTube Music (${tracks.length} pistas encontradas sin necesidad de API Key).`,
+    };
+  }
+
   private async fetchViaOfficialPublicRss(
     playlistId: string,
     maxTracks: number,
@@ -495,7 +653,7 @@ export class YouTubeMusicCatalogProvider implements IMusicCatalogProvider {
 
     if (!res.ok) {
       throw new Error(
-        `No se pudo leer el feed público de YouTube para esta playlist (HTTP ${res.status}). Para playlists editoriales de YouTube Music (OLAK5uy/RDCLAK) o listas no listadas, configura tu clave oficial YOUTUBE_API_KEY en Configuración o pega enlaces directos de canciones (watch?v=...).`
+        `No se pudo leer esta playlist pública (HTTP ${res.status}). Asegúrate de que la playlist sea Pública o No listada, o pega enlaces de canciones individuales (watch?v=...).`
       );
     }
 
@@ -534,7 +692,7 @@ export class YouTubeMusicCatalogProvider implements IMusicCatalogProvider {
 
     if (tracks.length === 0) {
       throw new Error(
-        "El feed público RSS no devolvió pistas para este ID. Configura una clave oficial de YouTube Data API v3 en Configuración o pega enlaces de canciones watch?v=..."
+        "No se pudieron obtener pistas públicas para este enlace. Asegúrate de que la playlist sea pública o pega enlaces de canciones watch?v=..."
       );
     }
 
@@ -549,7 +707,7 @@ export class YouTubeMusicCatalogProvider implements IMusicCatalogProvider {
       coverUrl: tracks[0]?.thumbnailUrl ?? null,
       tracks,
       providerNote:
-        "Importada mediante feed público RSS oficial de YouTube (máx. 15 pistas sin API Key).",
+        "Importada mediante feed público RSS oficial de YouTube (respaldo hasta 15 pistas).",
     };
   }
 }

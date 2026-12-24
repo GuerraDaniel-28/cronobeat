@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -50,53 +50,109 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
   const [inspectPlayerId, setInspectPlayerId] = useState<string | null>(null);
   const [confirmEndEarly, setConfirmEndEarly] = useState(false);
 
+  const actionBusyRef = useRef(false);
+  const pollAbortRef = useRef<AbortController | null>(null);
+  const latestUpdatedAtRef = useRef<string>("");
+
   useEffect(() => {
     setDeviceSessionId(getOrCreateDeviceSessionId());
   }, []);
 
-  const fetchMatch = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/matches/${encodeURIComponent(matchId)}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        setError("No se encontró esta partida o fue eliminada.");
-        return;
+  const fetchMatch = useCallback(
+    async (options?: { isPoll?: boolean }) => {
+      const isPoll = options?.isPoll === true;
+      if (isPoll && actionBusyRef.current) return;
+
+      let controller: AbortController | null = null;
+      if (isPoll) {
+        pollAbortRef.current?.abort();
+        controller = new AbortController();
+        pollAbortRef.current = controller;
       }
-      const data = (await res.json()) as { match: ClientMatchView };
-      setMatch(data.match);
-      saveLastActiveMatchId(data.match.id);
-      if (data.match.status === "finished") {
-        router.replace(`/results/${data.match.id}`);
+
+      try {
+        const res = await fetch(`/api/matches/${encodeURIComponent(matchId)}`, {
+          cache: "no-store",
+          signal: controller?.signal,
+        });
+        if (!res.ok) {
+          if (!isPoll) {
+            setError("No se encontró esta partida o fue eliminada.");
+          }
+          return;
+        }
+        const data = (await res.json()) as { match: ClientMatchView };
+        // Discard stale poll responses so clicks never get overwritten or reverted
+        if (isPoll && actionBusyRef.current) return;
+        if (
+          isPoll &&
+          latestUpdatedAtRef.current &&
+          data.match.updatedAt < latestUpdatedAtRef.current
+        ) {
+          return;
+        }
+
+        latestUpdatedAtRef.current = data.match.updatedAt;
+        setMatch((prev) => {
+          if (
+            isPoll &&
+            prev &&
+            prev.updatedAt === data.match.updatedAt &&
+            prev.status === data.match.status &&
+            prev.roundNumber === data.match.roundNumber &&
+            prev.activePlayerIndex === data.match.activePlayerIndex
+          ) {
+            return prev;
+          }
+          return data.match;
+        });
+
+        if (!isPoll) {
+          saveLastActiveMatchId(data.match.id);
+        }
+        if (data.match.status === "finished") {
+          router.replace(`/results/${data.match.id}`);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (!isPoll) {
+          setError("Error de conexión al cargar la partida.");
+        }
+      } finally {
+        if (!isPoll) {
+          setLoading(false);
+        }
       }
-    } catch {
-      setError("Error de conexión al cargar la partida.");
-    } finally {
-      setLoading(false);
-    }
-  }, [matchId, router]);
+    },
+    [matchId, router]
+  );
 
   useEffect(() => {
-    fetchMatch();
+    fetchMatch({ isPoll: false });
   }, [fetchMatch]);
 
-  // Live multi-device synchronization every 1.5s for online rooms
+  const isOnlineMatch = match?.multiplayerMode === "online_realtime";
+  const isFinished = match?.status === "finished";
+
+  // Stable live multi-device synchronization every 2s for online rooms
   useEffect(() => {
-    if (!match || match.multiplayerMode !== "online_realtime" || match.status === "finished") {
-      return;
-    }
+    if (!isOnlineMatch || isFinished) return;
     const timer = setInterval(() => {
-      if (!actionBusy) {
-        fetchMatch();
-      }
-    }, 1500);
-    return () => clearInterval(timer);
-  }, [match, actionBusy, fetchMatch]);
+      fetchMatch({ isPoll: true });
+    }, 2000);
+    return () => {
+      clearInterval(timer);
+      pollAbortRef.current?.abort();
+    };
+  }, [matchId, isOnlineMatch, isFinished, fetchMatch]);
 
   const dispatchAction = useCallback(
     async (
       payload: Record<string, unknown>
     ): Promise<{ match: ClientMatchView; replayAllowed?: boolean } | null> => {
+      if (actionBusyRef.current) return null;
+      actionBusyRef.current = true;
+      pollAbortRef.current?.abort();
       setActionBusy(true);
       setError(null);
       try {
@@ -120,6 +176,7 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
           setError(data.error || "No se pudo ejecutar la acción.");
           return null;
         }
+        latestUpdatedAtRef.current = data.match.updatedAt;
         setMatch(data.match);
         setSelectedInterval(null);
         setInspectPlayerId(null);
@@ -132,6 +189,7 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
         setError("Error de red al guardar el turno.");
         return null;
       } finally {
+        actionBusyRef.current = false;
         setActionBusy(false);
       }
     },
@@ -142,7 +200,6 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
   const ownerPlayer = match ? match.players[match.ownerPlayerIndex] : null;
   const isStealTurn =
     match !== null && match.activePlayerIndex !== match.ownerPlayerIndex;
-  const isOnlineMatch = match?.multiplayerMode === "online_realtime";
   const canControlActiveTurn =
     !isOnlineMatch ||
     !activePlayer?.deviceSessionId ||

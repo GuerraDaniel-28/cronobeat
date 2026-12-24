@@ -328,12 +328,12 @@ export function RevealModal({
           id="reveal-continue-btn"
           onClick={onContinue}
           disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1ED760] px-7 py-3.5 text-sm font-bold text-[#07160C] shadow-lg shadow-[#1ED760]/20 transition-all hover:bg-[#2ee870] active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1ED760] px-7 py-3.5 text-sm font-bold text-[#07160C] shadow-lg shadow-[#1ED760]/20 transition-all hover:bg-[#2ee870] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
         >
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Verificando siguiente canción...</span>
+              <span>Cargando siguiente canción...</span>
             </>
           ) : (
             <>

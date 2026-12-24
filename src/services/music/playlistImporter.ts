@@ -331,7 +331,7 @@ export async function importAndVerifyPlaylist(
   const acceptedSongs: SongMetadata[] = [];
   const rejectedTracks: RejectedTrackReport[] = [];
 
-  const initialVerifyLimit = options?.initialVerifyLimit ?? 15;
+  const initialVerifyLimit = options?.initialVerifyLimit ?? 6;
   const upfrontTracks = rawPlaylist.tracks.slice(0, initialVerifyLimit);
   const deferredTracks = rawPlaylist.tracks.slice(initialVerifyLimit);
 

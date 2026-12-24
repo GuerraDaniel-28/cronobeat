@@ -323,7 +323,7 @@ export function SettingsClient() {
             <p className="text-xs leading-relaxed text-[#8e9bad]">
               {serverInfo.hasServerKey
                 ? "El servidor ya tiene configurada una variable YOUTUBE_API_KEY activa."
-                : "Sin API Key, CronoBeat usa el feed público oficial RSS de YouTube (hasta 15 pistas por playlist) + las playlists verificadas integradas. Al añadir tu clave gratuita de Google Cloud (YouTube Data API v3), podrás importar playlists completas de hasta 150 canciones desde YouTube Music."}
+                : "Sin API Key, CronoBeat ya importa automáticamente playlists públicas grandes (hasta 100 canciones) desde YouTube Music, además de enlaces individuales y las playlists verificadas integradas. Añadir una clave gratuita de Google Cloud (YouTube Data API v3) es opcional para importar más de 100 canciones o metadatos extendidos."}
             </p>
           </div>
 

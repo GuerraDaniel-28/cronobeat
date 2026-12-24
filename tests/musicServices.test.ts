@@ -80,4 +80,67 @@ describe("Music & YouTube Integration Services (Sections 6 & 7)", () => {
     );
     expect(karaoke.isLikelyCoverOrLive).toBe(true);
   });
+
+  it("extracts large public YouTube playlists (>20 tracks) via lockupViewModel without an API key", async () => {
+    const items = Array.from({ length: 28 }, (_, i) => {
+      const vid = `vid_${String(i).padStart(7, "0")}`;
+      return {
+        lockupViewModel: {
+          contentId: vid,
+          metadata: {
+            lockupMetadataViewModel: {
+              title: { content: `Artist ${i} - Song Title ${i} (Official Video)` },
+              metadata: {
+                contentMetadataViewModel: {
+                  metadataRows: [
+                    {
+                      metadataParts: [{ text: { content: `Artist ${i}` } }],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      };
+    });
+
+    const mockInitialData = {
+      metadata: {
+        playlistMetadataRenderer: {
+          title: "Mega Playlist Pública Test",
+          description: "Más de 25 canciones sin API key",
+        },
+      },
+      contents: { items },
+    };
+
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        `<html><head></head><body><script>var ytInitialData = ${JSON.stringify(
+          mockInitialData
+        )};</script></body></html>`,
+        { status: 200, headers: { "Content-Type": "text/html" } }
+      )) as typeof fetch;
+
+    const prevKey = process.env.YOUTUBE_API_KEY;
+    delete process.env.YOUTUBE_API_KEY;
+    try {
+      const result = await youtubeCatalogProvider.fetchPlaylist(
+        "https://music.youtube.com/playlist?list=PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj",
+        { maxTracks: 80 }
+      );
+      expect(result.title).toBe("Mega Playlist Pública Test");
+      expect(result.tracks).toHaveLength(28);
+      expect(result.tracks[0].youtubeVideoId).toBe("vid_0000000");
+      expect(result.tracks[27].rawTitle).toBe(
+        "Artist 27 - Song Title 27 (Official Video)"
+      );
+      expect(result.providerNote).toContain("sin necesidad de API Key");
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (prevKey !== undefined) process.env.YOUTUBE_API_KEY = prevKey;
+    }
+  });
 });

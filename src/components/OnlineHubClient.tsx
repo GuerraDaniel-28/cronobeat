@@ -5,12 +5,15 @@ import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Clock,
   Globe,
   KeyRound,
+  Link2,
   Loader2,
   Music2,
   PlusCircle,
+  ShieldCheck,
   Smartphone,
   Target,
   Users,
@@ -18,7 +21,7 @@ import {
 import { AppHeader } from "./AppHeader";
 import { PLAYER_ACCENT_PALETTE } from "@/domain/gameEngine";
 import type { GameMode } from "@/domain/types";
-import { getOrCreateDeviceSessionId } from "@/lib/clientSettings";
+import { getOrCreateDeviceSessionId, loadUserSettings } from "@/lib/clientSettings";
 
 interface PlaylistSummary {
   id: string;
@@ -44,6 +47,10 @@ export function OnlineHubClient() {
   const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState("");
   const [loadingPlaylists, setLoadingPlaylists] = useState(true);
+  const [playlistUrl, setPlaylistUrl] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importNote, setImportNote] = useState<string | null>(null);
   const [targetSongs, setTargetSongs] = useState(8);
   const [clipDurationSeconds, setClipDurationSeconds] = useState(30);
   const [gameMode, setGameMode] = useState<GameMode>("cascade_steal");
@@ -139,6 +146,50 @@ export function OnlineHubClient() {
       setCreateError("Error de conexión al crear la sala.");
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleImportPlaylist() {
+    const trimmed = playlistUrl.trim();
+    if (!trimmed || importing) return;
+    setImporting(true);
+    setImportError(null);
+    setImportNote(null);
+    setCreateError(null);
+
+    try {
+      const settings = loadUserSettings();
+      const res = await fetch("/api/playlists/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: trimmed,
+          apiKey: settings.youtubeApiKey || undefined,
+          maxTracks: 80,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        playlist?: PlaylistSummary;
+        providerNote?: string;
+      };
+      if (!res.ok || !data.playlist) {
+        setImportError(data.error || "No se pudo importar este enlace de playlist.");
+        return;
+      }
+
+      const imported = data.playlist;
+      setPlaylists((prev) => [imported, ...prev.filter((p) => p.id !== imported.id)]);
+      setSelectedPlaylistId(imported.id);
+      setImportNote(
+        data.providerNote ||
+          `Playlist lista: ${imported.totalVerified} canciones importadas y preparadas.`
+      );
+      setPlaylistUrl("");
+    } catch {
+      setImportError("Error de red al importar la playlist de YouTube Music.");
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -287,12 +338,68 @@ export function OnlineHubClient() {
                 </div>
               </div>
 
-              {/* Playlist selector */}
-              <div className="space-y-2">
+              {/* Playlist selector + YouTube Music link importer */}
+              <div className="space-y-3">
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-[#c7d1de]">
                   <Music2 className="h-3.5 w-3.5 text-[#1ED760]" />
-                  <span>Playlist verificada para la sala</span>
+                  <span>Playlist verificada o enlace de YouTube Music</span>
                 </p>
+
+                <div className="rounded-xl border border-white/10 bg-[#0e1217] p-3 space-y-2.5">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="relative flex-1 min-w-0">
+                      <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#687587]" />
+                      <input
+                        id="online-playlist-url"
+                        type="text"
+                        value={playlistUrl}
+                        onChange={(e) => setPlaylistUrl(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleImportPlaylist();
+                          }
+                        }}
+                        placeholder="Pega enlace de playlist o canción de YouTube Music..."
+                        className="w-full rounded-xl border border-white/12 bg-[#141920] py-2.5 pl-9 pr-3 text-xs text-white placeholder-[#596577] focus:border-[#1ED760] focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      id="online-import-playlist-btn"
+                      disabled={importing || !playlistUrl.trim()}
+                      onClick={handleImportPlaylist}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#1ED760] hover:text-[#07160C] disabled:opacity-45 cursor-pointer"
+                    >
+                      {importing ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span>Importando...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          <span>Importar</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {importError && (
+                    <div className="flex items-start gap-2 rounded-lg border border-[#FF525E]/30 bg-[#FF525E]/10 px-3 py-2 text-[11px] text-[#ff9ca3]">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#FF525E]" />
+                      <span>{importError}</span>
+                    </div>
+                  )}
+
+                  {importNote && (
+                    <div className="flex items-start gap-2 rounded-lg border border-[#1ED760]/30 bg-[#1ED760]/10 px-3 py-2 text-[11px] text-[#b9f7ce]">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#1ED760]" />
+                      <span>{importNote}</span>
+                    </div>
+                  )}
+                </div>
+
                 {loadingPlaylists ? (
                   <div className="rounded-xl bg-white/[0.03] p-4 text-center text-xs text-[#8e9bad]">
                     Cargando playlists verificadas...

@@ -1233,43 +1233,56 @@ export class AiSongVerifierService {
     candidate: SongMetadata,
     options?: AiVerifierOptions
   ): Promise<MetadataVerificationOutcome> {
-    const fetchFn = options?.fetchImpl ?? fetch;
     const geminiNowActive = isGeminiConfigured(options?.geminiApiKey);
+    const hasPlayableMedia = Boolean(
+      candidate.previewAudioUrl || (candidate.youtubeVideoId && candidate.isEmbeddable)
+    );
+
     const alreadyAiVerified =
       !options?.forceReverify &&
       candidate.verificationStatus === "ai_verified" &&
       candidate.aiVerification?.verified === true &&
       (!geminiNowActive || candidate.aiVerification.engine === "gemini_ai_grounded");
 
-    if (alreadyAiVerified && candidate.aiVerification) {
-      // Still verify live stream playability so expired signed audio URLs never fail mid-turn!
-      const playability = await verifyPlayableStreams(
-        {
-          youtubeVideoId: candidate.youtubeVideoId,
-          isEmbeddable: candidate.isEmbeddable,
-          previewAudioUrl: candidate.previewAudioUrl,
-        },
-        fetchFn
-      );
+    // Fast-path (0ms): skip redundant HEAD/oEmbed requests on every turn for already-verified songs
+    if (alreadyAiVerified && candidate.aiVerification && hasPlayableMedia) {
+      return {
+        status: "verified",
+        song: candidate,
+      };
+    }
 
-      if (playability.playableAudioVerified || playability.playableYoutubeVerified) {
-        return {
-          status: "verified",
-          song: {
-            ...candidate,
-            previewAudioUrl: playability.playableAudioVerified
-              ? candidate.previewAudioUrl
-              : null,
-            isEmbeddable: playability.playableYoutubeVerified,
-            aiVerification: {
-              ...candidate.aiVerification,
-              playableAudioVerified: playability.playableAudioVerified,
-              playableYoutubeVerified: playability.playableYoutubeVerified,
-            },
-          },
-        };
-      }
-      // If cached stream URL expired (e.g. Deezer token), fall through to full re-fetch & re-verify!
+    // Fast-path (0ms): curated pre-verified catalog songs with valid year and audio preview
+    const isCuratedVerified =
+      !options?.forceReverify &&
+      (candidate.yearConfidence === "verified_multi_source" ||
+        candidate.yearConfidence === "verified_single_source") &&
+      candidate.verificationStatus !== "pending" &&
+      candidate.verificationStatus !== "rejected" &&
+      candidate.originalYear >= 1950 &&
+      candidate.originalYear <= 2026 &&
+      Boolean(candidate.previewAudioUrl);
+
+    if (isCuratedVerified) {
+      const audit: AiVerificationAudit = candidate.aiVerification ?? {
+        verified: true,
+        engine: "multi_source_consensus",
+        model: null,
+        confidence: candidate.yearConfidence === "verified_multi_source" ? 0.96 : 0.9,
+        reasoning: `Año original ${candidate.originalYear} pre-verificado en ${candidate.yearSource}.`,
+        sourcesChecked: [candidate.yearSource],
+        playableAudioVerified: Boolean(candidate.previewAudioUrl),
+        playableYoutubeVerified: Boolean(candidate.youtubeVideoId && candidate.isEmbeddable),
+        verifiedAt: new Date().toISOString(),
+      };
+      return {
+        status: "verified",
+        song: {
+          ...candidate,
+          verificationStatus: "ai_verified",
+          aiVerification: audit,
+        },
+      };
     }
 
     const rawTrack: RawPlaylistTrack = {
