@@ -17,7 +17,11 @@ import {
 import { AppHeader } from "./AppHeader";
 import { PLAYER_ACCENT_PALETTE } from "@/domain/gameEngine";
 import type { OnlineRoomState } from "@/domain/types";
-import { getOrCreateDeviceSessionId, saveLastActiveMatchId } from "@/lib/clientSettings";
+import {
+  getOrCreateDeviceSessionId,
+  saveLastActiveMatchId,
+  saveMatchSnapshot,
+} from "@/lib/clientSettings";
 
 interface RoomLobbyClientProps {
   roomCode: string;
@@ -124,6 +128,7 @@ export function RoomLobbyClient({ roomCode }: RoomLobbyClientProps) {
       const data = (await res.json()) as {
         room?: OnlineRoomState;
         match?: { id: string };
+        matchSnapshot?: string;
         error?: string;
       };
       if (!res.ok || !data.match) {
@@ -131,6 +136,9 @@ export function RoomLobbyClient({ roomCode }: RoomLobbyClientProps) {
         return;
       }
       saveLastActiveMatchId(data.match.id);
+      if (data.matchSnapshot) {
+        saveMatchSnapshot(data.match.id, data.matchSnapshot);
+      }
       router.push(`/play/${data.match.id}`);
     } catch {
       setError("Error de red al iniciar la partida.");

@@ -62,3 +62,31 @@ export function getOrCreateDeviceSessionId(): string {
   window.localStorage.setItem(DEVICE_SESSION_KEY, generated);
   return generated;
 }
+
+const MATCH_SNAPSHOT_KEY = "cronobeat_match_snapshot_v1";
+
+export function saveMatchSnapshot(matchId: string, snapshot: string): void {
+  if (typeof window === "undefined" || !matchId || !snapshot) return;
+  try {
+    window.localStorage.setItem(
+      MATCH_SNAPSHOT_KEY,
+      JSON.stringify({ matchId, snapshot })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getMatchSnapshot(matchId: string): string | null {
+  if (typeof window === "undefined" || !matchId) return null;
+  try {
+    const raw = window.localStorage.getItem(MATCH_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { matchId?: string; snapshot?: string };
+    return parsed.matchId === matchId && typeof parsed.snapshot === "string"
+      ? parsed.snapshot
+      : null;
+  } catch {
+    return null;
+  }
+}

@@ -31,7 +31,11 @@ import type {
   RejectedTrackReport,
   SongMetadata,
 } from "@/domain/types";
-import { loadUserSettings, saveLastActiveMatchId } from "@/lib/clientSettings";
+import {
+  loadUserSettings,
+  saveLastActiveMatchId,
+  saveMatchSnapshot,
+} from "@/lib/clientSettings";
 
 interface PlaylistSummary {
   id: string;
@@ -298,13 +302,20 @@ export function SetupClient() {
         }),
       });
 
-      const data = (await res.json()) as { error?: string; match?: { id: string } };
+      const data = (await res.json()) as {
+        error?: string;
+        match?: { id: string };
+        matchSnapshot?: string;
+      };
       if (!res.ok || !data.match) {
         setSubmitError(data.error || "No se pudo iniciar la partida.");
         return;
       }
 
       saveLastActiveMatchId(data.match.id);
+      if (data.matchSnapshot) {
+        saveMatchSnapshot(data.match.id, data.matchSnapshot);
+      }
       router.push(`/play/${data.match.id}`);
     } catch {
       setSubmitError("Error de conexión al crear la partida.");

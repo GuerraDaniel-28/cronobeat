@@ -29,8 +29,10 @@ import { computeLeaderboard } from "@/domain/gameEngine";
 import { countPlacedSongs, getAvailableIntervals } from "@/domain/timeline";
 import type { TimelineInterval } from "@/domain/types";
 import {
+  getMatchSnapshot,
   getOrCreateDeviceSessionId,
   saveLastActiveMatchId,
+  saveMatchSnapshot,
 } from "@/lib/clientSettings";
 
 interface GamePlayClientProps {
@@ -71,17 +73,34 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
       }
 
       try {
-        const res = await fetch(`/api/matches/${encodeURIComponent(matchId)}`, {
+        let res = await fetch(`/api/matches/${encodeURIComponent(matchId)}`, {
           cache: "no-store",
           signal: controller?.signal,
         });
+
+        // Serverless cold-start recovery: if another Vercel instance returns 404, rehydrate it transparently!
+        if (res.status === 404) {
+          const snapshot = getMatchSnapshot(matchId);
+          if (snapshot) {
+            res = await fetch(`/api/matches/${encodeURIComponent(matchId)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ matchSnapshot: snapshot }),
+              signal: controller?.signal,
+            });
+          }
+        }
+
         if (!res.ok) {
           if (!isPoll) {
             setError("No se encontró esta partida o fue eliminada.");
           }
           return;
         }
-        const data = (await res.json()) as { match: ClientMatchView };
+        const data = (await res.json()) as {
+          match: ClientMatchView;
+          matchSnapshot?: string;
+        };
         // Discard stale poll responses so clicks never get overwritten or reverted
         if (isPoll && actionBusyRef.current) return;
         if (
@@ -93,6 +112,9 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
         }
 
         latestUpdatedAtRef.current = data.match.updatedAt;
+        if (data.matchSnapshot) {
+          saveMatchSnapshot(data.match.id, data.matchSnapshot);
+        }
         setMatch((prev) => {
           if (
             isPoll &&
@@ -164,11 +186,13 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
             body: JSON.stringify({
               ...payload,
               deviceSessionId: deviceSessionId || getOrCreateDeviceSessionId(),
+              matchSnapshot: getMatchSnapshot(matchId) || undefined,
             }),
           }
         );
         const data = (await res.json()) as {
           match?: ClientMatchView;
+          matchSnapshot?: string;
           replayAllowed?: boolean;
           error?: string;
         };
@@ -177,6 +201,9 @@ export function GamePlayClient({ matchId }: GamePlayClientProps) {
           return null;
         }
         latestUpdatedAtRef.current = data.match.updatedAt;
+        if (data.matchSnapshot) {
+          saveMatchSnapshot(data.match.id, data.matchSnapshot);
+        }
         setMatch(data.match);
         setSelectedInterval(null);
         setInspectPlayerId(null);

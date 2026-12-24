@@ -10,6 +10,7 @@ import {
   skipUnplayableSong,
   submitPlacement,
 } from "@/domain/gameEngine";
+import { sealMatchSnapshot, unsealMatchSnapshot } from "@/lib/matchSnapshot";
 import { ensureVerifiedPlayableCurrentSong } from "@/services/music/progressiveMatchGatekeeper";
 
 const actionSchema = z.discriminatedUnion("type", [
@@ -49,8 +50,10 @@ export async function POST(
 ) {
   try {
     const { id } = await context.params;
-    const body = await request.json();
-    const parsed = actionSchema.safeParse(body);
+    const rawBody = (await request.json()) as Record<string, unknown>;
+    const incomingSnapshot =
+      typeof rawBody?.matchSnapshot === "string" ? rawBody.matchSnapshot : "";
+    const parsed = actionSchema.safeParse(rawBody);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -60,7 +63,14 @@ export async function POST(
     }
 
     const repo = await getRepository();
-    const current = await repo.getMatchById(id);
+    let current = await repo.getMatchById(id);
+    if (!current && incomingSnapshot) {
+      const restored = unsealMatchSnapshot(incomingSnapshot, id);
+      if (restored) {
+        await repo.saveMatch(restored);
+        current = restored;
+      }
+    }
     if (!current) {
       return NextResponse.json({ error: "Partida no encontrada." }, { status: 404 });
     }
@@ -142,6 +152,7 @@ export async function POST(
 
     return NextResponse.json({
       match: toClientMatchView(nextState),
+      matchSnapshot: sealMatchSnapshot(nextState),
       replayAllowed,
     });
   } catch (err) {

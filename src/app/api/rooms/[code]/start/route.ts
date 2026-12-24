@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getRepository } from "@/db";
 import { toClientMatchView } from "@/domain/clientView";
 import { createMatch } from "@/domain/gameEngine";
+import { sealMatchSnapshot } from "@/lib/matchSnapshot";
 import { ensureVerifiedPlayableCurrentSong } from "@/services/music/progressiveMatchGatekeeper";
 
 const startSchema = z.object({
@@ -92,7 +93,11 @@ export async function POST(
     await repo.saveOnlineRoom(room);
 
     return NextResponse.json(
-      { room, match: toClientMatchView(match) },
+      {
+        room,
+        match: toClientMatchView(match),
+        matchSnapshot: sealMatchSnapshot(match),
+      },
       { status: 201 }
     );
   } catch (err) {

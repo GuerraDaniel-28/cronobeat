@@ -6,6 +6,7 @@ import { createMatch, getPresetConfigForMode } from "@/domain/gameEngine";
 import type { MatchConfig } from "@/domain/types";
 import { isGeminiConfigured } from "@/services/music/aiYearVerifier";
 import { ensureVerifiedPlayableCurrentSong } from "@/services/music/progressiveMatchGatekeeper";
+import { sealMatchSnapshot } from "@/lib/matchSnapshot";
 
 const createMatchSchema = z.object({
   playlistId: z.string().min(1),
@@ -95,7 +96,10 @@ export async function POST(request: Request) {
     await repo.saveMatch(verifiedMatch);
 
     return NextResponse.json(
-      { match: toClientMatchView(verifiedMatch) },
+      {
+        match: toClientMatchView(verifiedMatch),
+        matchSnapshot: sealMatchSnapshot(verifiedMatch),
+      },
       { status: 201 }
     );
   } catch (err) {
